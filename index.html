@@ -214,16 +214,16 @@
 
           <!-- 워터마크 추가 펼침 패널 -->
           <div id="watermarkPanel" class="hidden space-y-3 p-3 bg-slate-50 border border-slate-200 rounded-lg">
-            <!-- 1) 로고 입력 & 저장 미리보기 (최대 3개, 300KB 이내) -->
+            <!-- 1) 로고 입력 & 저장 미리보기 (최대 3개) -->
             <div class="space-y-1.5 pb-2.5 border-b border-slate-200">
               <div class="flex items-center justify-between gap-2">
                 <label class="cursor-pointer px-2.5 py-1.5 bg-amber-50 hover:bg-amber-100 border border-amber-200 rounded-md text-xs font-semibold text-amber-800 transition shrink-0">
                   🖼️ 로고 입력
                   <input type="file" id="inputWatermarkLogo" accept="image/*" class="hidden">
                 </label>
-                <span class="text-[10px] text-slate-500 text-right leading-tight">최대 3개 저장<br>300KB 이내 권장</span>
+                <span class="text-[10px] text-slate-500 text-right leading-tight">최대 3개 저장</span>
               </div>
-              <p class="text-[10px] text-slate-500">파일 크기는 300KB 이내로 해 주세요. 클릭해 선택한 로고가 워터마크에 사용됩니다.</p>
+              <p class="text-[10px] text-slate-500">클릭해 선택한 로고가 워터마크에 사용됩니다.</p>
               <div id="watermarkLogoPreviewList" class="grid grid-cols-3 gap-1.5 pt-1"></div>
             </div>
 
@@ -1222,6 +1222,27 @@
         if (stickerQuickSec) stickerQuickSec.classList.add('hidden');
         if (filterSec) filterSec.classList.remove('hidden');
         if (trimSec) trimSec.classList.remove('hidden');
+
+        // 선택된 레이어가 없으면 스타일 컨트롤을 기본값으로 초기화하여 이전 레이어 값이 남지 않게 함
+        const def = getDefaultLayerStyle();
+        currentOpacity = def.opacity;
+        hasShadow = def.hasShadow;
+        shadowOpacity = def.shadowOpacity;
+        shadowBlur = def.shadowBlur;
+        shadowThickness = def.shadowThickness;
+        shadowAngle = def.shadowAngle;
+        shadowDistance = def.shadowDistance;
+        shadowColor = def.shadowColor;
+
+        const sOp = document.getElementById('sliderOpacity');
+        const vOp = document.getElementById('valOpacity');
+        if (sOp) sOp.value = 100;
+        if (vOp) vOp.innerText = '100%';
+
+        const chk = document.getElementById('chkShadow');
+        const sCtrl = document.getElementById('shadowControls');
+        if (chk) chk.checked = false;
+        if (sCtrl) sCtrl.classList.add('hidden');
         return;
       }
 
@@ -1535,23 +1556,44 @@
       });
     }
 
-    // 그림자 객체 생성 헬퍼 (가장 먼저 선언하여 어디서든 안전하게 호출)
-    function buildFabricShadow() {
-      if (!hasShadow) return null;
-      const rad = (shadowAngle * Math.PI) / 180;
-      const offsetX = Math.round(Math.cos(rad) * shadowDistance);
-      const offsetY = Math.round(Math.sin(rad) * shadowDistance);
+    // 레이어별 독립 기본 스타일 반환
+    function getDefaultLayerStyle() {
+      return {
+        opacity: 1.0,
+        hasShadow: false,
+        shadowOpacity: 0.5,
+        shadowBlur: 10,
+        shadowThickness: 0,
+        shadowAngle: 135,
+        shadowDistance: 5,
+        shadowColor: '#000000'
+      };
+    }
 
-      const r = parseInt(shadowColor.slice(1, 3), 16) || 0;
-      const g = parseInt(shadowColor.slice(3, 5), 16) || 0;
-      const b = parseInt(shadowColor.slice(5, 7), 16) || 0;
-      const passes = Math.max(1, Math.ceil(shadowOpacity));
-      const perPassAlpha = Math.min(1, shadowOpacity / passes);
+    // 그림자 객체 생성 헬퍼 (레이어/옵션별 독립 설정 지원)
+    function buildFabricShadow(cfg = null) {
+      const useShadow = cfg ? Boolean(cfg.hasShadow) : hasShadow;
+      if (!useShadow) return null;
+      const angle = cfg && typeof cfg.shadowAngle === 'number' ? cfg.shadowAngle : shadowAngle;
+      const distance = cfg && typeof cfg.shadowDistance === 'number' ? cfg.shadowDistance : shadowDistance;
+      const color = (cfg && cfg.shadowColor) ? cfg.shadowColor : shadowColor;
+      const opacity = cfg && typeof cfg.shadowOpacity === 'number' ? cfg.shadowOpacity : shadowOpacity;
+      const blur = cfg && typeof cfg.shadowBlur === 'number' ? cfg.shadowBlur : shadowBlur;
+
+      const rad = (angle * Math.PI) / 180;
+      const offsetX = Math.round(Math.cos(rad) * distance);
+      const offsetY = Math.round(Math.sin(rad) * distance);
+
+      const r = parseInt(color.slice(1, 3), 16) || 0;
+      const g = parseInt(color.slice(3, 5), 16) || 0;
+      const b = parseInt(color.slice(5, 7), 16) || 0;
+      const passes = Math.max(1, Math.ceil(opacity));
+      const perPassAlpha = Math.min(1, opacity / passes);
       const rgba = `rgba(${r}, ${g}, ${b}, ${perPassAlpha})`;
 
       return new fabric.Shadow({
         color: rgba,
-        blur: shadowBlur,
+        blur: blur,
         offsetX: offsetX,
         offsetY: offsetY
       });
@@ -1803,6 +1845,7 @@
         const maxH = canvasHeight * maxRatio;
         const scale = Math.min(1, maxW / (img.width || 1), maxH / (img.height || 1));
 
+        const defStyle = getDefaultLayerStyle();
         const stickerObj = new fabric.Image(img, {
           left: canvasWidth / 2,
           top: canvasHeight / 2,
@@ -1810,10 +1853,10 @@
           originY: 'center',
           scaleX: scale,
           scaleY: scale,
-          opacity: currentOpacity,
-          shadowBoost: hasShadow ? Math.max(1, Math.ceil(shadowOpacity)) : 1,
-          shadowThickness: hasShadow ? shadowThickness : 0,
-          shadow: buildFabricShadow(),
+          opacity: defStyle.opacity,
+          shadowBoost: 1,
+          shadowThickness: 0,
+          shadow: buildFabricShadow(defStyle),
           cornerStyle: 'circle',
           cornerColor: '#f59e0b',
           borderColor: '#f59e0b',
@@ -1827,14 +1870,7 @@
           type: 'sticker',
           name: layerName || `그림 ${layerCounter}`,
           rawImg: img,
-          opacity: currentOpacity,
-          hasShadow: hasShadow,
-          shadowOpacity: shadowOpacity,
-          shadowBlur: shadowBlur,
-          shadowThickness: shadowThickness,
-          shadowAngle: shadowAngle,
-          shadowDistance: shadowDistance,
-          shadowColor: shadowColor,
+          ...defStyle,
           fabricObj: stickerObj
         };
 
@@ -1885,6 +1921,7 @@
         const img = new Image();
         img.onload = () => {
           const newId = 'layer_' + Date.now() + '_' + layerCounter;
+          const defStyle = getDefaultLayerStyle();
           const newLayer = {
             id: newId,
             name: `글씨 ${textLayers.length + 1} (${layerName})`,
@@ -1894,15 +1931,8 @@
             fabricObj: null,
             paperCut: currentPaperCut,
             inkBoost: currentInkBoost,
-            textColor: currentTextColor,
-            opacity: currentOpacity,
-            hasShadow: hasShadow,
-            shadowOpacity: shadowOpacity,
-            shadowBlur: shadowBlur,
-            shadowThickness: shadowThickness,
-            shadowAngle: shadowAngle,
-            shadowDistance: shadowDistance,
-            shadowColor: shadowColor
+            textColor: '#000000',
+            ...defStyle
           };
           textLayers.push(newLayer);
           activeLayerId = newId;
@@ -4031,6 +4061,7 @@
         // 새 폰트 레이어 생성 (fabric.IText: 입력한 줄바꿈 그대로 유지, 자동 줄바꿈 없음)
         layerCounter++;
         const newLayerId = 'font_layer_' + layerCounter + '_' + Date.now();
+        const defStyle = getDefaultLayerStyle();
 
         const textObj = new fabric.IText(text, {
           left: canvasWidth / 2,
@@ -4044,10 +4075,10 @@
           fontWeight: modalState.fontWeight,
           textAlign: modalState.textAlign,
           fill: modalState.textColor,
-          opacity: currentOpacity,
-          shadowBoost: hasShadow ? Math.max(1, Math.ceil(shadowOpacity)) : 1,
-          shadowThickness: hasShadow ? shadowThickness : 0,
-          shadow: buildFabricShadow(),
+          opacity: defStyle.opacity,
+          shadowBoost: 1,
+          shadowThickness: 0,
+          shadow: buildFabricShadow(defStyle),
           cornerStyle: 'circle',
           cornerColor: '#10b981',
           borderColor: '#10b981',
@@ -4069,14 +4100,7 @@
           fontWeight: modalState.fontWeight,
           textAlign: modalState.textAlign,
           textColor: modalState.textColor,
-          opacity: currentOpacity,
-          hasShadow: hasShadow,
-          shadowOpacity: shadowOpacity,
-          shadowBlur: shadowBlur,
-          shadowThickness: shadowThickness,
-          shadowAngle: shadowAngle,
-          shadowDistance: shadowDistance,
-          shadowColor: shadowColor,
+          ...defStyle,
           fabricObj: textObj
         };
 
@@ -4108,7 +4132,6 @@
       const AUTHOR_STORAGE_KEY = 'wordoverlay_watermark_author';
       const GROUP_STORAGE_KEY = 'wordoverlay_watermark_groups';
       const MAX_LOGOS = 3;
-      const MAX_LOGO_BYTES = 300 * 1024; // 300KB
 
       const btnToggle = document.getElementById('btnToggleWatermarkPanel');
       const panel = document.getElementById('watermarkPanel');
@@ -4152,12 +4175,49 @@
         } catch (e) {}
       }
 
-      // 로고 목록 로드/저장
-      function loadSavedLogos() {
+      // IndexedDB 기반 로고 저장소 (localStorage 5MB 용량 제한 없이 대용량 로고 파일도 저장 가능)
+      function openLogoDB() {
+        return new Promise((resolve, reject) => {
+          if (!window.indexedDB) {
+            reject(new Error('IndexedDB not supported'));
+            return;
+          }
+          const req = window.indexedDB.open('wordoverlay_db', 1);
+          req.onupgradeneeded = (e) => {
+            const db = e.target.result;
+            if (!db.objectStoreNames.contains('logos')) {
+              db.createObjectStore('logos');
+            }
+          };
+          req.onsuccess = () => resolve(req.result);
+          req.onerror = () => reject(req.error || new Error('IndexedDB open error'));
+        });
+      }
+
+      async function readLogosFromIDB() {
+        const db = await openLogoDB();
+        return new Promise((resolve, reject) => {
+          const tx = db.transaction('logos', 'readonly');
+          const store = tx.objectStore('logos');
+          const req = store.get(LOGO_STORAGE_KEY);
+          req.onsuccess = () => resolve(Array.isArray(req.result) ? req.result : null);
+          req.onerror = () => reject(req.error);
+        });
+      }
+
+      async function writeLogosToIDB(logos) {
+        const db = await openLogoDB();
+        return new Promise((resolve, reject) => {
+          const tx = db.transaction('logos', 'readwrite');
+          const store = tx.objectStore('logos');
+          const req = store.put(logos, LOGO_STORAGE_KEY);
+          req.onsuccess = () => resolve(true);
+          req.onerror = () => reject(req.error);
+        });
+      }
+
+      function syncSelectedLogoId() {
         try {
-          const raw = localStorage.getItem(LOGO_STORAGE_KEY);
-          const parsed = raw ? JSON.parse(raw) : [];
-          savedLogos = Array.isArray(parsed) ? parsed.slice(0, MAX_LOGOS) : [];
           const storedId = localStorage.getItem(SELECTED_LOGO_STORAGE_KEY);
           if (storedId && savedLogos.some(l => l.id === storedId)) {
             selectedLogoId = storedId;
@@ -4166,19 +4226,53 @@
             persistSelectedLogoId();
           }
         } catch (e) {
-          savedLogos = [];
-          selectedLogoId = null;
+          selectedLogoId = savedLogos[0] ? savedLogos[0].id : null;
         }
+      }
+
+      // 로고 목록 로드/저장
+      async function loadSavedLogos() {
+        let legacyLogos = [];
+        try {
+          const raw = localStorage.getItem(LOGO_STORAGE_KEY);
+          const parsed = raw ? JSON.parse(raw) : [];
+          legacyLogos = Array.isArray(parsed) ? parsed.slice(0, MAX_LOGOS) : [];
+        } catch (e) {
+          legacyLogos = [];
+        }
+
+        try {
+          const idbLogos = await readLogosFromIDB();
+          if (idbLogos && idbLogos.length > 0) {
+            savedLogos = idbLogos.slice(0, MAX_LOGOS);
+          } else if (legacyLogos.length > 0) {
+            savedLogos = legacyLogos;
+            await writeLogosToIDB(savedLogos);
+            try { localStorage.removeItem(LOGO_STORAGE_KEY); } catch (e) {}
+          } else {
+            savedLogos = [];
+          }
+        } catch (e) {
+          savedLogos = legacyLogos;
+        }
+
+        syncSelectedLogoId();
         renderLogoPreviews();
       }
 
-      function persistSavedLogos() {
+      async function persistSavedLogos() {
         try {
-          localStorage.setItem(LOGO_STORAGE_KEY, JSON.stringify(savedLogos));
+          await writeLogosToIDB(savedLogos);
+          try { localStorage.removeItem(LOGO_STORAGE_KEY); } catch (e) {}
           return true;
         } catch (e) {
-          showToast('⚠️ 브라우저 저장 공간이 부족해 로고를 저장할 수 없습니다.');
-          return false;
+          try {
+            localStorage.setItem(LOGO_STORAGE_KEY, JSON.stringify(savedLogos));
+            return true;
+          } catch (err) {
+            showToast('⚠️ 브라우저 저장 공간이 부족해 로고를 저장할 수 없습니다.');
+            return false;
+          }
         }
       }
 
@@ -4249,12 +4343,6 @@
           const file = e.target.files[0];
           if (!file) return;
 
-          if (file.size > MAX_LOGO_BYTES) {
-            alert('로고 이미지 파일 크기는 300KB 이내로 해 주세요.');
-            e.target.value = '';
-            return;
-          }
-
           if (savedLogos.length >= MAX_LOGOS) {
             alert('로고는 최대 3개까지 저장할 수 있습니다. 기존 로고를 삭제한 후 추가해 주세요.');
             e.target.value = '';
@@ -4262,14 +4350,14 @@
           }
 
           const reader = new FileReader();
-          reader.onload = (ev) => {
+          reader.onload = async (ev) => {
             const newLogo = {
               id: 'wm_logo_' + Date.now(),
               name: file.name,
               dataUrl: ev.target.result
             };
             savedLogos.push(newLogo);
-            if (persistSavedLogos()) {
+            if (await persistSavedLogos()) {
               selectedLogoId = newLogo.id;
               persistSelectedLogoId();
               renderLogoPreviews();
@@ -4383,7 +4471,7 @@
         });
       }
 
-      // 워터마크 폰트 레이어 생성 헬퍼
+      // 워터마크 폰트 레이어 생성 헬퍼 (다른 레이어의 스타일/그림자를 상속하지 않고 독립적으로 생성)
       function buildWatermarkFontLayer(text, opts = {}) {
         layerCounter++;
         const newLayerId = 'font_layer_' + layerCounter + '_' + Date.now() + '_' + Math.floor(Math.random() * 1000);
@@ -4391,12 +4479,23 @@
         const shortName = firstLine.length > 8 ? firstLine.slice(0, 8) + '…' : firstLine;
         const fontFamily = opts.fontFamily || 'Malgun Gothic, 맑은 고딕, sans-serif';
         const fontSize = opts.fontSize || Math.max(18, Math.round(Math.min(canvasWidth, canvasHeight) * 0.04));
-        const textColor = opts.textColor || currentTextColor || '#000000';
-        const opacity = opts.opacity ?? currentOpacity;
+        const textColor = opts.textColor || '#000000';
         const charSpacing = opts.charSpacing ?? 0;
         const lineHeight = opts.lineHeight || 1.2;
         const fontWeight = opts.fontWeight || 'normal';
         const textAlign = opts.textAlign || 'center';
+
+        const defStyle = getDefaultLayerStyle();
+        const layerStyle = {
+          opacity: opts.opacity ?? defStyle.opacity,
+          hasShadow: opts.hasShadow ?? defStyle.hasShadow,
+          shadowOpacity: opts.shadowOpacity ?? defStyle.shadowOpacity,
+          shadowBlur: opts.shadowBlur ?? defStyle.shadowBlur,
+          shadowThickness: opts.shadowThickness ?? defStyle.shadowThickness,
+          shadowAngle: opts.shadowAngle ?? defStyle.shadowAngle,
+          shadowDistance: opts.shadowDistance ?? defStyle.shadowDistance,
+          shadowColor: opts.shadowColor ?? defStyle.shadowColor
+        };
 
         const textObj = new fabric.IText(text, {
           left: canvasWidth / 2,
@@ -4410,13 +4509,13 @@
           fontWeight,
           textAlign,
           fill: textColor,
-          opacity,
+          opacity: layerStyle.opacity,
           scaleX: opts.scaleX ?? 1,
           scaleY: opts.scaleY ?? 1,
           angle: opts.angle ?? 0,
-          shadowBoost: (opts.hasShadow ?? hasShadow) ? Math.max(1, Math.ceil(opts.shadowOpacity ?? shadowOpacity)) : 1,
-          shadowThickness: (opts.hasShadow ?? hasShadow) ? (opts.shadowThickness ?? shadowThickness) : 0,
-          shadow: buildFabricShadow(),
+          shadowBoost: layerStyle.hasShadow ? Math.max(1, Math.ceil(layerStyle.shadowOpacity)) : 1,
+          shadowThickness: layerStyle.hasShadow ? layerStyle.shadowThickness : 0,
+          shadow: buildFabricShadow(layerStyle),
           cornerStyle: 'circle',
           cornerColor: '#10b981',
           borderColor: '#10b981',
@@ -4446,14 +4545,7 @@
           fontWeight,
           textAlign,
           textColor,
-          opacity,
-          hasShadow: opts.hasShadow ?? hasShadow,
-          shadowOpacity: opts.shadowOpacity ?? shadowOpacity,
-          shadowBlur: opts.shadowBlur ?? shadowBlur,
-          shadowThickness: opts.shadowThickness ?? shadowThickness,
-          shadowAngle: opts.shadowAngle ?? shadowAngle,
-          shadowDistance: opts.shadowDistance ?? shadowDistance,
-          shadowColor: opts.shadowColor ?? shadowColor,
+          ...layerStyle,
           watermarkRole: opts.watermarkRole || null,
           fabricObj: textObj
         };
@@ -4502,6 +4594,7 @@
               const maxW = canvasWidth * 0.16;
               const maxH = canvasHeight * 0.16;
               const scale = Math.min(1, maxW / (loadedLogoImg.width || 1), maxH / (loadedLogoImg.height || 1));
+              const logoStyle = getDefaultLayerStyle();
 
               const stickerObj = new fabric.Image(loadedLogoImg, {
                 left: canvasWidth / 2,
@@ -4510,10 +4603,10 @@
                 originY: 'center',
                 scaleX: scale,
                 scaleY: scale,
-                opacity: currentOpacity,
-                shadowBoost: hasShadow ? Math.max(1, Math.ceil(shadowOpacity)) : 1,
-                shadowThickness: hasShadow ? shadowThickness : 0,
-                shadow: buildFabricShadow(),
+                opacity: logoStyle.opacity,
+                shadowBoost: 1,
+                shadowThickness: 0,
+                shadow: buildFabricShadow(logoStyle),
                 cornerStyle: 'circle',
                 cornerColor: '#f59e0b',
                 borderColor: '#f59e0b',
@@ -4527,14 +4620,7 @@
                 type: 'sticker',
                 name: layerName || '워터마크 로고',
                 rawImg: loadedLogoImg,
-                opacity: currentOpacity,
-                hasShadow,
-                shadowOpacity,
-                shadowBlur,
-                shadowThickness,
-                shadowAngle,
-                shadowDistance,
-                shadowColor,
+                ...logoStyle,
                 watermarkRole: 'logo',
                 watermarkLogoId: activeLogo.id,
                 fabricObj: stickerObj
@@ -4547,7 +4633,7 @@
               const { textObj, newLayer } = buildWatermarkFontLayer(dateText, {
                 fontFamily: 'Malgun Gothic, 맑은 고딕, sans-serif',
                 fontSize: defaultDateSize,
-                textColor: currentTextColor || '#000000',
+                textColor: '#000000',
                 watermarkRole: 'date'
               });
               items.push({ fabricObj: textObj, layer: newLayer });
@@ -4644,6 +4730,17 @@
             layerCounter++;
             const targetW = Math.max(16, (logoSpec.widthRatio || 0.14) * canvasWidth);
             const scale = targetW / (loadedImg.width || 1);
+            const defStyle = getDefaultLayerStyle();
+            const logoStyle = {
+              opacity: logoSpec.opacity ?? defStyle.opacity,
+              hasShadow: logoSpec.hasShadow ?? defStyle.hasShadow,
+              shadowOpacity: logoSpec.shadowOpacity ?? defStyle.shadowOpacity,
+              shadowBlur: logoSpec.shadowBlur ?? defStyle.shadowBlur,
+              shadowThickness: logoSpec.shadowThickness ?? defStyle.shadowThickness,
+              shadowAngle: logoSpec.shadowAngle ?? defStyle.shadowAngle,
+              shadowDistance: logoSpec.shadowDistance ?? defStyle.shadowDistance,
+              shadowColor: logoSpec.shadowColor ?? defStyle.shadowColor
+            };
             const stickerObj = new fabric.Image(loadedImg, {
               left: (logoSpec.leftRatio ?? 0.5) * canvasWidth,
               top: (logoSpec.topRatio ?? 0.8) * canvasHeight,
@@ -4652,10 +4749,10 @@
               scaleX: scale,
               scaleY: scale,
               angle: logoSpec.angle || 0,
-              opacity: logoSpec.opacity ?? currentOpacity,
-              shadowBoost: hasShadow ? Math.max(1, Math.ceil(shadowOpacity)) : 1,
-              shadowThickness: hasShadow ? shadowThickness : 0,
-              shadow: buildFabricShadow(),
+              opacity: logoStyle.opacity,
+              shadowBoost: logoStyle.hasShadow ? Math.max(1, Math.ceil(logoStyle.shadowOpacity)) : 1,
+              shadowThickness: logoStyle.hasShadow ? logoStyle.shadowThickness : 0,
+              shadow: buildFabricShadow(logoStyle),
               cornerStyle: 'circle',
               cornerColor: '#f59e0b',
               borderColor: '#f59e0b',
@@ -4672,14 +4769,7 @@
                 type: 'sticker',
                 name: layerName || '워터마크 로고',
                 rawImg: loadedImg,
-                opacity: logoSpec.opacity ?? currentOpacity,
-                hasShadow,
-                shadowOpacity,
-                shadowBlur,
-                shadowThickness,
-                shadowAngle,
-                shadowDistance,
-                shadowColor,
+                ...logoStyle,
                 watermarkRole: 'logo',
                 watermarkLogoId: matchedLogo.id,
                 fabricObj: stickerObj
@@ -4702,7 +4792,14 @@
               fontWeight: dSpec.fontWeight || 'normal',
               textAlign: dSpec.textAlign || 'center',
               textColor: dSpec.textColor || '#000000',
-              opacity: dSpec.opacity ?? currentOpacity,
+              opacity: dSpec.opacity ?? 1.0,
+              hasShadow: dSpec.hasShadow ?? false,
+              shadowOpacity: dSpec.shadowOpacity,
+              shadowBlur: dSpec.shadowBlur,
+              shadowThickness: dSpec.shadowThickness,
+              shadowAngle: dSpec.shadowAngle,
+              shadowDistance: dSpec.shadowDistance,
+              shadowColor: dSpec.shadowColor,
               watermarkRole: 'date',
               skipAutoFit: true
             });
@@ -4727,7 +4824,14 @@
               fontWeight: aSpec.fontWeight || 'normal',
               textAlign: aSpec.textAlign || 'center',
               textColor: aSpec.textColor || '#000000',
-              opacity: aSpec.opacity ?? currentOpacity,
+              opacity: aSpec.opacity ?? 1.0,
+              hasShadow: aSpec.hasShadow ?? false,
+              shadowOpacity: aSpec.shadowOpacity,
+              shadowBlur: aSpec.shadowBlur,
+              shadowThickness: aSpec.shadowThickness,
+              shadowAngle: aSpec.shadowAngle,
+              shadowDistance: aSpec.shadowDistance,
+              shadowColor: aSpec.shadowColor,
               watermarkRole: 'author',
               skipAutoFit: true
             });
@@ -4836,13 +4940,37 @@
             return;
           }
 
-          const rawName = prompt('저장할 워터마크 그룹 이름을 입력하세요:', '내 워터마크');
-          if (!rawName || !rawName.trim()) return;
-          const groupName = rawName.trim();
+          let groupName = '';
+          let existingIdx = -1;
+          let promptDefault = '내 워터마크';
+
+          while (true) {
+            const rawName = prompt('저장할 워터마크 그룹 이름을 입력하세요:', promptDefault);
+            if (rawName === null) return;
+            const trimmed = rawName.trim();
+            if (!trimmed) {
+              promptDefault = '내 워터마크';
+              continue;
+            }
+            existingIdx = savedGroups.findIndex(g => g.name === trimmed);
+            if (existingIdx !== -1) {
+              const shouldOverwrite = confirm('동일한 이름이 존재합니다. 덮어쓰겠습니까?');
+              if (shouldOverwrite) {
+                groupName = trimmed;
+                break;
+              }
+              // [아니오] 클릭 시 입력창을 유지하여 새로운 이름을 입력하도록 함
+              promptDefault = trimmed;
+              continue;
+            }
+            groupName = trimmed;
+            break;
+          }
+
           const minDim = Math.max(1, Math.min(canvasWidth, canvasHeight));
 
           const groupData = {
-            id: 'wm_group_' + Date.now(),
+            id: existingIdx !== -1 ? savedGroups[existingIdx].id : ('wm_group_' + Date.now()),
             name: groupName,
             logo: null,
             date: null,
@@ -4858,7 +4986,14 @@
               topRatio: obj.top / canvasHeight,
               widthRatio: obj.getScaledWidth() / canvasWidth,
               angle: obj.angle || 0,
-              opacity: logoLayer.opacity ?? obj.opacity ?? 1
+              opacity: logoLayer.opacity ?? obj.opacity ?? 1,
+              hasShadow: Boolean(logoLayer.hasShadow),
+              shadowOpacity: logoLayer.shadowOpacity ?? 0.5,
+              shadowBlur: logoLayer.shadowBlur ?? 10,
+              shadowThickness: logoLayer.shadowThickness ?? 0,
+              shadowAngle: logoLayer.shadowAngle ?? 135,
+              shadowDistance: logoLayer.shadowDistance ?? 5,
+              shadowColor: logoLayer.shadowColor || '#000000'
             };
           }
 
@@ -4879,7 +5014,14 @@
               fontWeight: dateLayer.fontWeight || obj.fontWeight || 'normal',
               textAlign: dateLayer.textAlign || obj.textAlign || 'center',
               textColor: dateLayer.textColor || obj.fill || '#000000',
-              opacity: dateLayer.opacity ?? obj.opacity ?? 1
+              opacity: dateLayer.opacity ?? obj.opacity ?? 1,
+              hasShadow: Boolean(dateLayer.hasShadow),
+              shadowOpacity: dateLayer.shadowOpacity ?? 0.5,
+              shadowBlur: dateLayer.shadowBlur ?? 10,
+              shadowThickness: dateLayer.shadowThickness ?? 0,
+              shadowAngle: dateLayer.shadowAngle ?? 135,
+              shadowDistance: dateLayer.shadowDistance ?? 5,
+              shadowColor: dateLayer.shadowColor || '#000000'
             };
           }
 
@@ -4899,16 +5041,35 @@
               fontWeight: authorLayer.fontWeight || obj.fontWeight || 'normal',
               textAlign: authorLayer.textAlign || obj.textAlign || 'center',
               textColor: authorLayer.textColor || obj.fill || '#000000',
-              opacity: authorLayer.opacity ?? obj.opacity ?? 1
+              opacity: authorLayer.opacity ?? obj.opacity ?? 1,
+              hasShadow: Boolean(authorLayer.hasShadow),
+              shadowOpacity: authorLayer.shadowOpacity ?? 0.5,
+              shadowBlur: authorLayer.shadowBlur ?? 10,
+              shadowThickness: authorLayer.shadowThickness ?? 0,
+              shadowAngle: authorLayer.shadowAngle ?? 135,
+              shadowDistance: authorLayer.shadowDistance ?? 5,
+              shadowColor: authorLayer.shadowColor || '#000000'
             };
           }
 
-          savedGroups.push(groupData);
+          const prevGroup = existingIdx !== -1 ? savedGroups[existingIdx] : null;
+          if (existingIdx !== -1) {
+            savedGroups[existingIdx] = groupData;
+          } else {
+            savedGroups.push(groupData);
+          }
+
           if (persistSavedGroups()) {
             renderGroupList();
-            showToast(`💾 "${groupName}" 워터마크 그룹이 저장되었습니다!`);
+            showToast(existingIdx !== -1
+              ? `💾 "${groupName}" 워터마크 그룹이 덮어쓰기 저장되었습니다!`
+              : `💾 "${groupName}" 워터마크 그룹이 저장되었습니다!`);
           } else {
-            savedGroups.pop();
+            if (existingIdx !== -1) {
+              savedGroups[existingIdx] = prevGroup;
+            } else {
+              savedGroups.pop();
+            }
           }
         });
       }
