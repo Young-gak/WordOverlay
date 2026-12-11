@@ -121,6 +121,14 @@
 
     <!-- 액션 버튼군 -->
     <div class="flex items-center space-x-1.5 sm:space-x-2 shrink-0">
+      <label class="cursor-pointer inline-flex items-center px-2.5 sm:px-3 py-1.5 text-xs font-medium rounded-md text-slate-700 bg-slate-100 hover:bg-slate-200 border border-slate-300 transition" title="저장해 둔 작업 파일(.wov) 불러오기">
+        📂 <span class="hidden sm:inline ml-1">작업 열기</span>
+        <input type="file" id="inputLoadProject" accept=".wov,.json,application/json" class="hidden">
+      </label>
+      <button id="btnSaveProject" type="button" class="inline-flex items-center px-2.5 sm:px-3 py-1.5 text-xs font-medium rounded-md text-emerald-700 bg-emerald-50 hover:bg-emerald-100 border border-emerald-200 transition" title="현재 작업 상태를 파일로 저장해 나중에 이어서 작업">
+        💼 <span class="hidden sm:inline ml-1">작업 저장</span>
+      </button>
+      <div class="w-[1px] h-5 bg-slate-200 hidden sm:block"></div>
       <button id="btnSaveStamp" class="inline-flex items-center px-2.5 sm:px-3 py-1.5 text-xs font-medium rounded-md text-indigo-700 bg-indigo-50 hover:bg-indigo-100 border border-indigo-200 transition">
         📁 <span class="hidden sm:inline">투명 글씨 </span>보관
       </button>
@@ -162,58 +170,61 @@
     </main>
 
     <!-- 우측 도구 패널 (설정 및 제어): control-sidebar 클래스로 크기 흔들림 및 겹침 완전 방지 -->
-    <aside class="control-sidebar bg-white border-l border-slate-200 flex flex-col shrink-0 overflow-y-auto">
+    <aside class="control-sidebar bg-slate-200/80 border-l border-slate-300 flex flex-col shrink-0 overflow-y-auto">
       
-      <!-- 탭 헤더 -->
-      <div class="flex border-b border-slate-200 text-xs font-semibold text-center bg-slate-50">
-        <button id="tabBtnExtract" class="flex-1 py-2.5 px-3 border-b-2 border-indigo-600 text-indigo-600 bg-white">1. 글씨 추출 & 정제</button>
-        <button id="tabBtnStyle" class="flex-1 py-2.5 px-3 border-b-2 border-transparent text-slate-500 hover:text-slate-800">2. 스타일 & 변형</button>
+      <!-- 탭 헤더 (모던 세그먼트 컨트롤) -->
+      <div class="p-2.5 bg-slate-100/95 backdrop-blur-sm border-b border-slate-300/80 sticky top-0 z-10">
+        <div class="grid grid-cols-2 gap-1 p-1 bg-slate-200/90 rounded-xl text-xs text-center">
+          <button id="tabBtnExtract" class="py-2 px-3 rounded-lg bg-white text-indigo-600 font-bold shadow-sm transition">1. 글씨 추출 & 정제</button>
+          <button id="tabBtnStyle" class="py-2 px-3 rounded-lg text-slate-500 hover:text-slate-800 font-medium transition">2. 스타일 & 변형</button>
+        </div>
       </div>
 
       <!-- 탭 1 컨텐츠: 글씨 추출 & 영역 지정 -->
-      <div id="tabContentExtract" class="p-4 space-y-5 flex-1">
+      <div id="tabContentExtract" class="p-3 space-y-3 flex-1">
         
         <!-- 1. 이미지 불러오기 섹션 -->
-        <div class="space-y-2">
-          <span class="text-xs font-bold text-slate-600 uppercase tracking-wider block">이미지 입력</span>
+        <div class="bg-white p-3 rounded-xl border border-slate-200/90 shadow-sm space-y-2.5">
+          <span class="text-[11px] font-bold text-slate-500 uppercase tracking-wider block">이미지 입력</span>
           
           <div class="grid grid-cols-2 gap-2">
             <!-- 배경 불러오기 -->
-            <label class="cursor-pointer flex flex-col items-center justify-center p-2 bg-slate-50 hover:bg-slate-100 border border-slate-300 rounded-lg text-center transition overflow-hidden">
+            <label class="cursor-pointer flex flex-col items-center justify-center p-2.5 bg-slate-50/80 hover:bg-slate-100 border border-slate-200 rounded-xl text-center transition overflow-hidden">
               <span class="text-xs font-semibold text-slate-700 shrink-0">🖼️ 배경 사진</span>
               <span class="text-[10px] text-slate-500 mt-1 truncate max-w-full px-1 block font-mono" id="bgFileName" title="사진 열기">메인 배경</span>
               <input type="file" id="inputBg" accept="image/*" class="hidden">
             </label>
 
             <!-- 그림/로고 이미지 레이어 추가 -->
-            <label class="cursor-pointer flex flex-col items-center justify-center p-2 bg-amber-50 hover:bg-amber-100 border border-amber-200 rounded-lg text-center transition overflow-hidden">
+            <label class="cursor-pointer flex flex-col items-center justify-center p-2.5 bg-amber-50/80 hover:bg-amber-100/80 border border-amber-200/90 rounded-xl text-center transition overflow-hidden">
               <span class="text-xs font-semibold text-amber-800 shrink-0">🖼️ 그림 추가</span>
               <span class="text-[10px] text-amber-600 mt-1 truncate max-w-full px-1 block font-mono" id="stickerFileName" title="사진이나 로고 얹기">사진·로고 얹기</span>
               <input type="file" id="inputSticker" accept="image/*" class="hidden">
             </label>
 
             <!-- 새 글씨 사진 추가 -->
-            <label class="cursor-pointer flex flex-col items-center justify-center p-2 bg-indigo-50 hover:bg-indigo-100 border border-indigo-200 rounded-lg text-center transition overflow-hidden">
+            <label class="cursor-pointer flex flex-col items-center justify-center p-2.5 bg-indigo-50/80 hover:bg-indigo-100/80 border border-indigo-200/90 rounded-xl text-center transition overflow-hidden">
               <span class="text-xs font-semibold text-indigo-800 shrink-0">✍️ 글씨 추가</span>
               <span class="text-[10px] text-indigo-600 mt-1 truncate max-w-full px-1 block font-mono" id="textFileName" title="새 글씨 추가">새 글씨 열기</span>
               <input type="file" id="inputText" accept="image/*" class="hidden">
             </label>
 
             <!-- 폰트 직접 입력 추가 -->
-            <button id="btnOpenFontInput" type="button" class="cursor-pointer flex flex-col items-center justify-center p-2 bg-emerald-50 hover:bg-emerald-100 border border-emerald-200 rounded-lg text-center transition overflow-hidden">
+            <button id="btnOpenFontInput" type="button" class="cursor-pointer flex flex-col items-center justify-center p-2.5 bg-emerald-50/80 hover:bg-emerald-100/80 border border-emerald-200/90 rounded-xl text-center transition overflow-hidden">
               <span class="text-xs font-semibold text-emerald-800 shrink-0">🔤 폰트 입력</span>
               <span class="text-[10px] text-emerald-600 mt-1 truncate max-w-full px-1 block font-mono" title="키보드로 폰트 입력">직접 타이핑</span>
             </button>
           </div>
 
-          <!-- 워터마크 추가 토글 버튼 -->
-          <button id="btnToggleWatermarkPanel" type="button" class="w-full py-2 px-3 bg-violet-50 hover:bg-violet-100 border border-violet-200 rounded-lg text-xs font-semibold text-violet-800 flex items-center justify-between transition">
-            <span>🏷️ 워터마크 추가</span>
-            <span id="watermarkToggleArrow" class="text-[10px] text-violet-600">▼</span>
-          </button>
+          <!-- 워터마크 추가 통합 컨테이너 (활성 시 헤더~그룹 목록까지 하나로 강조) -->
+          <div id="watermarkContainer" class="rounded-xl transition-all">
+            <button id="btnToggleWatermarkPanel" type="button" class="w-full py-2 px-3 bg-violet-50/80 hover:bg-violet-100/80 border border-violet-200 rounded-xl text-xs font-semibold text-violet-800 flex items-center justify-between transition">
+              <span>🏷️ 워터마크 추가</span>
+              <span id="watermarkToggleArrow" class="text-[10px] text-violet-600">▼</span>
+            </button>
 
-          <!-- 워터마크 추가 펼침 패널 -->
-          <div id="watermarkPanel" class="hidden space-y-3 p-3 bg-slate-50 border border-slate-200 rounded-lg">
+            <!-- 워터마크 추가 펼침 패널 -->
+            <div id="watermarkPanel" class="hidden space-y-3 p-3 bg-violet-50/40">
             <!-- 1) 로고 입력 & 저장 미리보기 (최대 3개) -->
             <div class="space-y-1.5 pb-2.5 border-b border-slate-200">
               <div class="flex items-center justify-between gap-2">
@@ -273,38 +284,46 @@
               <div id="watermarkGroupList" class="space-y-1 pt-0.5"></div>
             </div>
           </div>
+          </div>
+        </div>
 
-          <!-- 등록된 글씨 레이어 목록 (선택/삭제/전환) -->
-          <div id="layerListContainer" class="pt-1 space-y-1">
-            <div class="flex items-center justify-between text-xs text-slate-600">
-              <span class="font-bold">글씨 레이어 (<span id="layerCount">0</span>개)</span>
-              <div class="flex items-center space-x-2">
-                <button id="btnUndoDeleteLayer" class="text-[11px] text-indigo-600 hover:text-indigo-800 hover:underline flex items-center space-x-0.5" title="삭제한 글씨 복원 (Ctrl+Z)">
-                  <span>↩️ 복원(Ctrl+Z)</span>
-                </button>
-                <button id="btnDeleteSelectedLayer" class="text-[11px] text-rose-500 hover:text-rose-700 hover:underline">선택 레이어 삭제</button>
-              </div>
-            </div>
-            <div id="layerBadgeList" class="flex flex-wrap gap-1.5 p-1.5 bg-slate-50 border border-slate-200 rounded min-h-[32px] items-center">
-              <span class="text-[11px] text-slate-400">아직 추가된 글씨가 없습니다.</span>
-            </div>
+        <!-- 등록된 레이어 목록 (선택/삭제/복원) -->
+        <div id="layerListContainer" class="bg-white p-3 rounded-xl border border-indigo-200/80 shadow-sm space-y-2.5">
+          <div class="flex items-center justify-between">
+            <span class="text-[11px] font-bold text-slate-600 uppercase tracking-wider flex items-center gap-1.5">
+              <span class="w-2 h-2 rounded-full bg-indigo-500"></span>
+              <span>작업 중인 레이어</span>
+            </span>
+          </div>
+          <div class="grid grid-cols-2 gap-2">
+            <button id="btnUndoDeleteLayer" type="button" class="whitespace-nowrap py-1.5 px-2 text-[11px] font-semibold rounded-lg border border-indigo-200 bg-indigo-50/70 hover:bg-indigo-100 active:scale-[0.98] text-indigo-700 flex items-center justify-center gap-1.5 transition" title="삭제한 글씨 복원 (Ctrl+Z)">
+              <svg class="w-3.5 h-3.5 shrink-0" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" d="M9 15L3 9m0 0l6-6M3 9h12a6 6 0 010 12h-3"/></svg>
+              <span>삭제 레이어 복원</span>
+            </button>
+            <button id="btnDeleteSelectedLayer" type="button" class="whitespace-nowrap py-1.5 px-2 text-[11px] font-semibold rounded-lg border border-rose-200 bg-rose-50/70 hover:bg-rose-100 active:scale-[0.98] text-rose-600 flex items-center justify-center gap-1.5 transition">
+              <svg class="w-3.5 h-3.5 shrink-0" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16"/></svg>
+              <span>선택 레이어 삭제</span>
+            </button>
+          </div>
+          <div id="layerBadgeList" class="grid grid-cols-2 gap-1.5 p-2 bg-slate-50 border border-slate-200/80 rounded-lg min-h-[38px] items-center">
+            <span class="col-span-2 text-[11px] text-slate-400">아직 추가된 글씨가 없습니다.</span>
           </div>
         </div>
 
         <!-- 2-A. 폰트 레이어 빠른 편집 패널 (폰트 레이어 선택 시 표시) -->
-        <div id="fontLayerQuickSection" class="hidden space-y-2.5 bg-emerald-50/70 p-3 rounded-lg border border-emerald-200">
+        <div id="fontLayerQuickSection" class="hidden space-y-2.5 bg-emerald-50/90 p-3 rounded-xl border border-emerald-200 shadow-sm">
           <div class="flex items-center justify-between">
             <span class="text-xs font-bold text-emerald-900">🔤 선택된 폰트 레이어</span>
             <span id="quickFontBadge" class="text-[10px] text-emerald-700 font-mono truncate max-w-[120px]"></span>
           </div>
           <p class="text-[11px] text-emerald-700 leading-snug">캔버스에서 모서리를 드래그해 비례 크기를, 좌우 핸들로 글자의 가로 폭(넓이)을 조절할 수 있습니다. (더블클릭 시 바로 수정)</p>
-          <button id="btnEditActiveFontLayer" type="button" class="w-full py-2 px-3 text-xs font-bold rounded-md bg-emerald-600 hover:bg-emerald-700 text-white shadow-sm transition flex items-center justify-center space-x-1.5">
+          <button id="btnEditActiveFontLayer" type="button" class="w-full py-2 px-3 text-xs font-bold rounded-lg bg-emerald-600 hover:bg-emerald-700 text-white shadow-sm transition flex items-center justify-center space-x-1.5">
             <span>✏️ 폰트 입력창 열기 (폰트·크기·자간·줄간 수정)</span>
           </button>
         </div>
 
         <!-- 2-B. 그림/로고 레이어 안내 패널 (그림 레이어 선택 시 표시) -->
-        <div id="stickerLayerQuickSection" class="hidden space-y-2 bg-amber-50/70 p-3 rounded-lg border border-amber-200">
+        <div id="stickerLayerQuickSection" class="hidden space-y-2 bg-amber-50/90 p-3 rounded-xl border border-amber-200 shadow-sm">
           <div class="flex items-center justify-between">
             <span class="text-xs font-bold text-amber-900">🖼️ 선택된 그림·로고 레이어</span>
             <span id="quickStickerBadge" class="text-[10px] text-amber-700 font-mono truncate max-w-[120px]"></span>
@@ -313,7 +332,7 @@
         </div>
 
         <!-- 2. 글씨 추출 정밀 슬라이더 (핵심 알고리즘) -->
-        <div id="extractFilterSection" class="space-y-3 bg-slate-50 p-3 rounded-lg border border-slate-200">
+        <div id="extractFilterSection" class="hidden space-y-3 bg-white p-3 rounded-xl border border-slate-200/90 shadow-sm">
           <div class="flex items-center justify-between">
             <span class="text-xs font-bold text-slate-700">배경 투명화 및 누끼 강도</span>
             <button id="btnAutoAdjust" class="text-[11px] text-indigo-600 hover:underline">자동 맞춤</button>
@@ -341,36 +360,35 @@
         </div>
 
         <!-- 3. 영역 지정 및 정제 도구 (지우개 & 크롭) -->
-        <div id="extractTrimSection" class="space-y-2">
+        <div id="extractTrimSection" class="hidden bg-white p-3 rounded-xl border border-slate-200/90 shadow-sm space-y-2">
           <div class="flex items-center justify-between">
             <span class="text-xs font-bold text-slate-700">글씨 다듬기 (지우개 & 크롭)</span>
           </div>
           <p class="text-[11px] text-slate-500">주변의 잡티나 낙서를 지우고 필요한 글씨만 지정하세요.</p>
           
           <!-- 지우개 버튼 -->
-          <button id="btnOpenEraser" class="w-full py-2 px-2.5 text-xs font-semibold rounded border border-rose-300 bg-rose-50 hover:bg-rose-100 text-rose-700 flex items-center justify-center space-x-1.5 transition">
+          <button id="btnOpenEraser" class="w-full py-2 px-2.5 text-xs font-semibold rounded-lg border border-rose-200 bg-rose-50/80 hover:bg-rose-100 text-rose-700 flex items-center justify-center space-x-1.5 transition">
             <span>🧹 불필요한 부분 쓱쓱 지우기 (지우개)</span>
           </button>
 
           <!-- 올가미 떼어내기 & 크롭 버튼군 -->
           <div class="grid grid-cols-2 gap-2 pt-1">
-            <button id="btnCropLasso" class="py-2 px-2 text-xs font-bold rounded border border-indigo-300 bg-indigo-50 hover:bg-indigo-100 text-indigo-700 flex items-center justify-center space-x-1 shadow-sm transition" title="원하는 글씨 둘레를 올가미로 그려 새 독립 레이어로 떼어냅니다">
+            <button id="btnCropLasso" class="py-2 px-2 text-xs font-bold rounded-lg border border-indigo-200 bg-indigo-50/80 hover:bg-indigo-100 text-indigo-700 flex items-center justify-center space-x-1 shadow-sm transition" title="원하는 글씨 둘레를 올가미로 그려 새 독립 레이어로 떼어냅니다">
               <span>✂️ 올가미 떼어내기</span>
             </button>
-            <button id="btnCropRect" class="py-2 px-2 text-xs font-medium rounded border border-slate-300 bg-white hover:bg-slate-50 flex items-center justify-center space-x-1" title="사각형으로 영역 지정">
+            <button id="btnCropRect" class="py-2 px-2 text-xs font-medium rounded-lg border border-slate-200 bg-slate-50 hover:bg-slate-100 flex items-center justify-center space-x-1 transition" title="사각형으로 영역 지정">
               <span>🔲 사각형 선택</span>
             </button>
           </div>
-          <button id="btnResetCrop" class="w-full py-1 text-[11px] text-slate-500 hover:text-slate-800 hover:bg-slate-100 rounded">
+          <button id="btnResetCrop" class="w-full py-1 text-[11px] text-slate-500 hover:text-slate-800 hover:bg-slate-100 rounded-lg transition">
             ✕ 전체 글씨 및 지우개 원본 복원
           </button>
         </div>
 
-        <!-- 4. 나의 프리셋 (스타일 & 변형에서 생성한 프리셋 목록) -->
-        <div class="space-y-1.5 bg-slate-50 p-2.5 rounded-lg border border-slate-200">
+        <!-- 4. 나의 스타일 프리셋 (스타일 & 변형에서 생성한 프리셋 목록) -->
+        <div class="space-y-1.5 bg-white p-3 rounded-xl border border-slate-200/90 shadow-sm">
           <div class="flex items-center justify-between">
-            <span class="text-xs font-bold text-slate-700">🎨 나의 프리셋</span>
-            <span class="text-[10px] text-slate-400">클릭 시 즉시 스타일 적용</span>
+            <span class="text-xs font-bold text-slate-700">🎨 나의 스타일 프리셋</span>
           </div>
           <div id="myPresetList" class="flex flex-wrap gap-1.5 text-xs pt-1">
             <span class="text-[11px] text-slate-400">등록된 프리셋이 없습니다.</span>
@@ -380,10 +398,10 @@
       </div>
 
       <!-- 탭 2 컨텐츠: 스타일 & 꾸미기 -->
-      <div id="tabContentStyle" class="p-4 space-y-5 flex-1 hidden">
+      <div id="tabContentStyle" class="p-3 space-y-3 flex-1 hidden">
 
         <!-- 0. 글씨 변형 (회전 & 반전) -->
-        <div class="space-y-3 bg-slate-50 p-3 rounded-lg border border-slate-200">
+        <div class="space-y-3 bg-white p-3 rounded-xl border border-slate-200/90 shadow-sm">
           <div class="flex items-center justify-between">
             <span class="text-xs font-bold text-slate-700">글씨 변형 (회전 & 반전)</span>
             <span id="activeLayerIndicator" class="text-[10px] text-indigo-600 font-semibold truncate max-w-[150px]"></span>
@@ -391,16 +409,16 @@
 
           <!-- 반전 및 90도 회전 퀵 버튼 그리드 -->
           <div class="grid grid-cols-2 gap-2">
-            <button id="btnFlipX" class="py-1.5 px-2 bg-white hover:bg-indigo-50 hover:text-indigo-600 border border-slate-300 hover:border-indigo-300 rounded text-xs font-medium text-slate-700 flex items-center justify-center space-x-1 shadow-sm transition" title="좌우를 반대로 뒤집습니다">
+            <button id="btnFlipX" class="py-1.5 px-2 bg-slate-50 hover:bg-indigo-50 hover:text-indigo-600 border border-slate-200 hover:border-indigo-300 rounded-lg text-xs font-medium text-slate-700 flex items-center justify-center space-x-1 transition" title="좌우를 반대로 뒤집습니다">
               <span>↔️ 좌우 반전</span>
             </button>
-            <button id="btnFlipY" class="py-1.5 px-2 bg-white hover:bg-indigo-50 hover:text-indigo-600 border border-slate-300 hover:border-indigo-300 rounded text-xs font-medium text-slate-700 flex items-center justify-center space-x-1 shadow-sm transition" title="상하를 거꾸로 뒤집습니다">
+            <button id="btnFlipY" class="py-1.5 px-2 bg-slate-50 hover:bg-indigo-50 hover:text-indigo-600 border border-slate-200 hover:border-indigo-300 rounded-lg text-xs font-medium text-slate-700 flex items-center justify-center space-x-1 transition" title="상하를 거꾸로 뒤집습니다">
               <span>↕️ 상하 반전</span>
             </button>
-            <button id="btnRotate90" class="py-1.5 px-2 bg-white hover:bg-indigo-50 hover:text-indigo-600 border border-slate-300 hover:border-indigo-300 rounded text-xs font-medium text-slate-700 flex items-center justify-center space-x-1 shadow-sm transition" title="시계방향 90도 회전">
+            <button id="btnRotate90" class="py-1.5 px-2 bg-slate-50 hover:bg-indigo-50 hover:text-indigo-600 border border-slate-200 hover:border-indigo-300 rounded-lg text-xs font-medium text-slate-700 flex items-center justify-center space-x-1 transition" title="시계방향 90도 회전">
               <span>🔄 90° 회전</span>
             </button>
-            <button id="btnRotateMinus90" class="py-1.5 px-2 bg-white hover:bg-indigo-50 hover:text-indigo-600 border border-slate-300 hover:border-indigo-300 rounded text-xs font-medium text-slate-700 flex items-center justify-center space-x-1 shadow-sm transition" title="반시계방향 90도 회전">
+            <button id="btnRotateMinus90" class="py-1.5 px-2 bg-slate-50 hover:bg-indigo-50 hover:text-indigo-600 border border-slate-200 hover:border-indigo-300 rounded-lg text-xs font-medium text-slate-700 flex items-center justify-center space-x-1 transition" title="반시계방향 90도 회전">
               <span>↺ -90° 회전</span>
             </button>
           </div>
@@ -423,7 +441,7 @@
         </div>
 
         <!-- 1. 글씨 색상 지정 -->
-        <div class="space-y-2">
+        <div class="space-y-2 bg-white p-3 rounded-xl border border-slate-200/90 shadow-sm">
           <span class="text-xs font-bold text-slate-700">글씨 색상 변경</span>
           
           <!-- 기본 색상 팔레트 -->
@@ -439,10 +457,19 @@
               <input type="color" id="customColorPicker" value="#000000" class="w-6 h-6 border-0 rounded cursor-pointer align-middle">
             </label>
           </div>
+
+          <!-- 최근 직접 선택한 색 (최대 6개) -->
+          <div class="pt-2 border-t border-slate-100 space-y-1.5">
+            <div class="flex items-center justify-between">
+              <span class="text-[11px] font-semibold text-slate-500">최근 직접 선택한 색</span>
+              <span class="text-[10px] text-slate-400">최대 6개 기록</span>
+            </div>
+            <div id="recentCustomColors" class="grid grid-cols-6 gap-2"></div>
+          </div>
         </div>
 
         <!-- 2. 투명도 및 명암 조절 -->
-        <div class="space-y-3 bg-slate-50 p-3 rounded-lg border border-slate-200">
+        <div class="space-y-3 bg-white p-3 rounded-xl border border-slate-200/90 shadow-sm">
           <div>
             <div class="flex justify-between text-xs text-slate-600 mb-1">
               <span>선택 레이어 투명도</span>
@@ -460,7 +487,7 @@
         </div>
 
         <!-- 3. 시인성 강화 (그림자 효과 및 세부 조절바) -->
-        <div class="space-y-3 bg-slate-50 p-3 rounded-lg border border-slate-200">
+        <div class="space-y-3 bg-white p-3 rounded-xl border border-slate-200/90 shadow-sm">
           <div class="flex items-center justify-between">
             <span class="text-xs font-bold text-slate-700">배경 분리 그림자 (가독성 향상)</span>
             <input type="checkbox" id="chkShadow" class="w-4 h-4 text-indigo-600 rounded cursor-pointer">
@@ -526,19 +553,19 @@
         </div>
 
         <!-- 4. 프리셋 설정 생성 버튼 -->
-        <button id="btnOpenPresetModal" class="w-full py-2.5 px-3 bg-indigo-600 hover:bg-indigo-700 text-white rounded-lg text-xs font-bold shadow-sm flex items-center justify-center space-x-1.5 transition">
-          <span>✨ 나의 프리셋 저장</span>
+        <button id="btnOpenPresetModal" class="w-full py-2.5 px-3 bg-indigo-600 hover:bg-indigo-700 text-white rounded-xl text-xs font-bold shadow-sm flex items-center justify-center space-x-1.5 transition">
+          <span>✨ 나의 스타일 프리셋 저장</span>
         </button>
 
         <!-- 5. 레이어 제어 안내 -->
-        <div class="bg-indigo-50 p-3 rounded-lg text-[11px] text-indigo-900 leading-relaxed border border-indigo-100">
+        <div class="bg-indigo-50/90 p-3 rounded-xl text-[11px] text-indigo-900 leading-relaxed border border-indigo-200/80 shadow-sm">
           💡 <span class="font-semibold">조작 팁:</span> 화면의 글씨를 마우스로 직접 잡고 드래그하면 위치 이동, 모서리 핸들을 당기면 크기 조절 및 회전이 가능합니다. (스마트폰에서는 두 손가락 핀치 제스처 지원)
         </div>
 
       </div>
 
       <!-- 하단 정보 -->
-      <div class="p-3 bg-slate-50 border-t border-slate-200 text-center text-[11px] text-slate-400">
+      <div class="p-2.5 bg-white/70 border-t border-slate-200 text-center text-[11px] text-slate-400">
         WordOverlay Core Engine v1.0 • CPU 가속 지원
       </div>
 
@@ -713,6 +740,12 @@
       <!-- 모달 폼 컨텐츠 -->
       <div class="p-4 space-y-3.5 max-h-[82vh] overflow-y-auto">
         
+        <!-- 0. 프리셋 이름 -->
+        <div>
+          <label class="text-[11px] font-bold text-slate-300 block mb-1">프리셋 이름</label>
+          <input type="text" id="inputDescModalName" placeholder="프리셋 이름을 입력하세요" class="w-full px-3 py-1.5 bg-slate-800 border border-slate-700 rounded text-xs text-white placeholder-slate-500 focus:outline-none focus:border-indigo-500">
+        </div>
+
         <!-- 1. 설명 / 기능 요약 -->
         <div>
           <label class="text-[11px] font-bold text-slate-300 block mb-1">기능 요약 및 설명</label>
@@ -1220,8 +1253,8 @@
       if (!active) {
         if (fontQuickSec) fontQuickSec.classList.add('hidden');
         if (stickerQuickSec) stickerQuickSec.classList.add('hidden');
-        if (filterSec) filterSec.classList.remove('hidden');
-        if (trimSec) trimSec.classList.remove('hidden');
+        if (filterSec) filterSec.classList.add('hidden');
+        if (trimSec) trimSec.classList.add('hidden');
 
         // 선택된 레이어가 없으면 스타일 컨트롤을 기본값으로 초기화하여 이전 레이어 값이 남지 않게 함
         const def = getDefaultLayerStyle();
@@ -1422,11 +1455,9 @@
     // 레이어 목록 뱃지 UI 갱신
     function renderLayerBadges() {
       const listEl = document.getElementById('layerBadgeList');
-      const countEl = document.getElementById('layerCount');
-      countEl.innerText = textLayers.length;
 
       if (textLayers.length === 0) {
-        listEl.innerHTML = '<span class="text-[11px] text-slate-400">아직 추가된 글씨가 없습니다.</span>';
+        listEl.innerHTML = '<span class="col-span-2 text-[11px] text-slate-400">아직 추가된 글씨가 없습니다.</span>';
         updateSelectionIndicators();
         return;
       }
@@ -1435,13 +1466,14 @@
       textLayers.forEach(l => {
         const btn = document.createElement('button');
         const isActive = l.id === activeLayerId;
-        btn.className = `px-2 py-0.5 text-xs rounded border transition flex items-center space-x-1 ${
+        btn.className = `w-full min-w-0 px-2 py-1 text-xs rounded-md border transition flex items-center gap-1 ${
           isActive 
             ? 'bg-indigo-600 text-white border-indigo-600 font-bold shadow-sm' 
             : 'bg-white text-slate-700 border-slate-300 hover:bg-slate-100'
         }`;
         const icon = l.type === 'font' ? '🔤' : (l.type === 'sticker' ? '🖼️' : '✍️');
-        btn.innerHTML = `<span>${icon} ${l.name}</span>`;
+        btn.title = l.name;
+        btn.innerHTML = `<span class="shrink-0">${icon}</span><span class="truncate">${l.name}</span>`;
         btn.addEventListener('click', () => {
           activeLayerId = l.id;
           renderLayerBadges();
@@ -1792,7 +1824,6 @@
     document.getElementById('inputBg').addEventListener('change', (e) => {
       const file = e.target.files[0];
       if (!file) return;
-      document.getElementById('bgFileName').innerText = file.name;
 
       const reader = new FileReader();
       reader.onload = (f) => {
@@ -1897,8 +1928,6 @@
     document.getElementById('inputSticker').addEventListener('change', (e) => {
       const file = e.target.files[0];
       if (!file) return;
-      const shortFile = file.name.length > 10 ? file.name.slice(0, 8) + '..' : file.name;
-      document.getElementById('stickerFileName').innerText = `+ ${shortFile}`;
 
       const reader = new FileReader();
       reader.onload = (event) => {
@@ -1914,7 +1943,6 @@
       if (!file) return;
       layerCounter++;
       const layerName = file.name.length > 12 ? file.name.slice(0, 10) + '..' : file.name;
-      document.getElementById('textFileName').innerText = `+ ${layerName}`;
 
       const reader = new FileReader();
       reader.onload = (f) => {
@@ -2080,6 +2108,8 @@
     function openPresetDescModal(p) {
       currentViewingPreset = p;
       document.getElementById('descModalTitle').innerText = `📖 ${p.name}`;
+      const nameInput = document.getElementById('inputDescModalName');
+      if (nameInput) nameInput.value = p.name || '';
       const descInput = document.getElementById('inputDescModalText');
       if (descInput) descInput.value = p.desc || '';
 
@@ -2239,6 +2269,15 @@
     // [프리셋 저장 및 글씨에 적용] 버튼
     document.getElementById('btnSaveAndApplyFromDescModal').addEventListener('click', () => {
       if (currentViewingPreset) {
+        const nameInput = document.getElementById('inputDescModalName');
+        const newName = nameInput ? nameInput.value.trim() : '';
+        if (nameInput && !newName) {
+          alert('프리셋 이름을 입력해 주세요.');
+          nameInput.focus();
+          return;
+        }
+        if (newName) currentViewingPreset.name = newName;
+
         currentViewingPreset.opacity = parseInt(sliderDescShadowOpacity.value, 10) / 100;
         currentViewingPreset.blur = parseInt(sliderDescShadowBlur.value, 10);
         currentViewingPreset.thickness = parseInt(sliderDescShadowThickness.value, 10);
@@ -2474,16 +2513,101 @@
       saveLastSettings();
     }
 
+    const RECENT_COLORS_KEY = 'wordoverlay_recent_custom_colors';
+    const MAX_RECENT_COLORS = 6;
+    let recentCustomColors = [];
+
+    function saveRecentCustomColors() {
+      try {
+        localStorage.setItem(RECENT_COLORS_KEY, JSON.stringify(recentCustomColors));
+      } catch (e) {}
+    }
+
+    function renderRecentCustomColors() {
+      const container = document.getElementById('recentCustomColors');
+      if (!container) return;
+      container.innerHTML = '';
+      const activeHex = (currentTextColor || '').toUpperCase();
+
+      for (let i = 0; i < MAX_RECENT_COLORS; i++) {
+        const col = recentCustomColors[i];
+        if (col) {
+          const btn = document.createElement('button');
+          btn.type = 'button';
+          const isSelected = col === activeHex;
+          btn.className = `w-7 h-7 rounded-full shadow-sm mx-auto transition hover:scale-105 ${
+            isSelected ? 'border-2 border-indigo-600 ring-2 ring-indigo-200' : 'border border-slate-300'
+          }`;
+          btn.style.backgroundColor = col;
+          btn.title = `${col} (클릭하여 적용)`;
+          btn.addEventListener('click', () => {
+            document.querySelectorAll('.color-chip').forEach(c => c.classList.remove('border-indigo-600', 'border-2'));
+            const cp = document.getElementById('customColorPicker');
+            if (cp) cp.value = col.toLowerCase();
+            applyColorToActiveLayer(col);
+            renderRecentCustomColors();
+          });
+          container.appendChild(btn);
+        } else {
+          const empty = document.createElement('div');
+          empty.className = 'w-7 h-7 rounded-full border border-dashed border-slate-300 bg-slate-50 mx-auto';
+          empty.title = '직접선택으로 고른 색이 순서대로 기록됩니다';
+          container.appendChild(empty);
+        }
+      }
+    }
+
+    function recordRecentCustomColor(hex) {
+      if (!hex || typeof hex !== 'string') return;
+      const normalized = hex.trim().toUpperCase();
+      if (!/^#[0-9A-F]{6}$/.test(normalized)) return;
+
+      const existingIdx = recentCustomColors.indexOf(normalized);
+      if (existingIdx !== -1) {
+        recentCustomColors.splice(existingIdx, 1);
+      }
+      recentCustomColors.push(normalized);
+      while (recentCustomColors.length > MAX_RECENT_COLORS) {
+        recentCustomColors.shift();
+      }
+      saveRecentCustomColors();
+      renderRecentCustomColors();
+    }
+
+    function loadRecentCustomColors() {
+      try {
+        const saved = localStorage.getItem(RECENT_COLORS_KEY);
+        if (saved) {
+          const parsed = JSON.parse(saved);
+          if (Array.isArray(parsed)) {
+            recentCustomColors = parsed
+              .filter(c => typeof c === 'string' && /^#[0-9A-F]{6}$/i.test(c.trim()))
+              .map(c => c.trim().toUpperCase())
+              .slice(-MAX_RECENT_COLORS);
+          }
+        }
+      } catch (e) {
+        recentCustomColors = [];
+      }
+      renderRecentCustomColors();
+    }
+
     document.querySelectorAll('.color-chip').forEach(chip => {
       chip.addEventListener('click', () => {
         document.querySelectorAll('.color-chip').forEach(c => c.classList.remove('border-indigo-600', 'border-2'));
         chip.classList.add('border-indigo-600', 'border-2');
         applyColorToActiveLayer(chip.dataset.color);
+        renderRecentCustomColors();
       });
     });
 
-    document.getElementById('customColorPicker').addEventListener('input', (e) => {
+    const customColorPickerEl = document.getElementById('customColorPicker');
+    customColorPickerEl.addEventListener('input', (e) => {
+      document.querySelectorAll('.color-chip').forEach(c => c.classList.remove('border-indigo-600', 'border-2'));
       applyColorToActiveLayer(e.target.value);
+    });
+    customColorPickerEl.addEventListener('change', (e) => {
+      recordRecentCustomColor(e.target.value);
     });
 
     const sliderOpacity = document.getElementById('sliderOpacity');
@@ -2782,15 +2906,15 @@
     const tabContentStyle = document.getElementById('tabContentStyle');
 
     tabBtnExtract.addEventListener('click', () => {
-      tabBtnExtract.className = 'flex-1 py-2.5 px-3 border-b-2 border-indigo-600 text-indigo-600 bg-white font-semibold';
-      tabBtnStyle.className = 'flex-1 py-2.5 px-3 border-b-2 border-transparent text-slate-500 hover:text-slate-800';
+      tabBtnExtract.className = 'py-2 px-3 rounded-lg bg-white text-indigo-600 font-bold shadow-sm transition';
+      tabBtnStyle.className = 'py-2 px-3 rounded-lg text-slate-500 hover:text-slate-800 font-medium transition';
       tabContentExtract.classList.remove('hidden');
       tabContentStyle.classList.add('hidden');
     });
 
     tabBtnStyle.addEventListener('click', () => {
-      tabBtnStyle.className = 'flex-1 py-2.5 px-3 border-b-2 border-indigo-600 text-indigo-600 bg-white font-semibold';
-      tabBtnExtract.className = 'flex-1 py-2.5 px-3 border-b-2 border-transparent text-slate-500 hover:text-slate-800';
+      tabBtnStyle.className = 'py-2 px-3 rounded-lg bg-white text-indigo-600 font-bold shadow-sm transition';
+      tabBtnExtract.className = 'py-2 px-3 rounded-lg text-slate-500 hover:text-slate-800 font-medium transition';
       tabContentStyle.classList.remove('hidden');
       tabContentExtract.classList.add('hidden');
     });
@@ -3577,6 +3701,344 @@
       fitCanvasToScreen();
     });
 
+    // --- 9-1. 작업 프로젝트 저장/불러오기 (.wov JSON) ---
+    function sourceToDataUrl(src) {
+      if (!src) return null;
+      if (src instanceof HTMLCanvasElement) {
+        return src.toDataURL('image/png');
+      }
+      if (src instanceof HTMLImageElement) {
+        if (src.src && src.src.startsWith('data:')) return src.src;
+        const w = src.naturalWidth || src.width;
+        const h = src.naturalHeight || src.height;
+        if (!w || !h) return null;
+        const c = document.createElement('canvas');
+        c.width = w;
+        c.height = h;
+        c.getContext('2d').drawImage(src, 0, 0);
+        return c.toDataURL('image/png');
+      }
+      return null;
+    }
+
+    function loadImageAsync(src) {
+      return new Promise((resolve, reject) => {
+        const img = new Image();
+        img.onload = () => resolve(img);
+        img.onerror = () => reject(new Error('이미지를 불러오지 못했습니다.'));
+        img.src = src;
+      });
+    }
+
+    async function loadCanvasFromDataUrl(dataUrl) {
+      if (!dataUrl) return null;
+      const img = await loadImageAsync(dataUrl);
+      const c = document.createElement('canvas');
+      c.width = img.naturalWidth || img.width;
+      c.height = img.naturalHeight || img.height;
+      c.getContext('2d').drawImage(img, 0, 0);
+      return c;
+    }
+
+    function getLayerTransform(layer) {
+      const obj = layer && layer.fabricObj;
+      if (!obj) return null;
+      return {
+        left: obj.left,
+        top: obj.top,
+        scaleX: obj.scaleX !== undefined ? obj.scaleX : 1,
+        scaleY: obj.scaleY !== undefined ? obj.scaleY : 1,
+        angle: obj.angle || 0,
+        flipX: Boolean(obj.flipX),
+        flipY: Boolean(obj.flipY)
+      };
+    }
+
+    document.getElementById('btnSaveProject').addEventListener('click', () => {
+      if (!rawBgImg && textLayers.length === 0) {
+        alert('저장할 작업 내용이 없습니다.');
+        return;
+      }
+      const canvasObjects = canvas.getObjects();
+      const orderedLayers = [...textLayers].sort((a, b) => {
+        const ia = a.fabricObj ? canvasObjects.indexOf(a.fabricObj) : -1;
+        const ib = b.fabricObj ? canvasObjects.indexOf(b.fabricObj) : -1;
+        return ia - ib;
+      });
+
+      const serializedLayers = orderedLayers.map(l => {
+        const base = {
+          id: l.id,
+          type: l.type || 'image',
+          name: l.name,
+          textColor: l.textColor || '#000000',
+          opacity: l.opacity !== undefined ? l.opacity : 1,
+          hasShadow: Boolean(l.hasShadow),
+          shadowOpacity: l.shadowOpacity !== undefined ? l.shadowOpacity : 0.5,
+          shadowBlur: l.shadowBlur !== undefined ? l.shadowBlur : 10,
+          shadowThickness: l.shadowThickness !== undefined ? l.shadowThickness : 0,
+          shadowAngle: l.shadowAngle !== undefined ? l.shadowAngle : 135,
+          shadowDistance: l.shadowDistance !== undefined ? l.shadowDistance : 5,
+          shadowColor: l.shadowColor || '#000000',
+          transform: getLayerTransform(l)
+        };
+        if (l.type === 'font') {
+          return {
+            ...base,
+            text: l.text || (l.fabricObj ? l.fabricObj.text : ''),
+            fontFamily: l.fontFamily || 'Malgun Gothic',
+            fontSize: l.fontSize || 60,
+            charSpacing: l.charSpacing || 0,
+            lineHeight: l.lineHeight || 1.2,
+            fontWeight: l.fontWeight || 'normal',
+            textAlign: l.textAlign || 'center'
+          };
+        }
+        if (l.type === 'sticker') {
+          return {
+            ...base,
+            rawImgDataUrl: sourceToDataUrl(l.rawImg) || (l.fabricObj ? l.fabricObj.toDataURL({ format: 'png' }) : null)
+          };
+        }
+        return {
+          ...base,
+          paperCut: l.paperCut !== undefined ? l.paperCut : 210,
+          inkBoost: l.inkBoost !== undefined ? l.inkBoost : 120,
+          rawImgDataUrl: sourceToDataUrl(l.rawImg),
+          cleanedDataUrl: l.cleanedCanvas ? sourceToDataUrl(l.cleanedCanvas) : null,
+          croppedDataUrl: l.croppedCanvas ? sourceToDataUrl(l.croppedCanvas) : null
+        };
+      });
+
+      const projectData = {
+        app: 'WordOverlay',
+        version: 1,
+        savedAt: new Date().toISOString(),
+        canvasWidth,
+        canvasHeight,
+        bgOpacity,
+        bgDataUrl: rawBgImg ? sourceToDataUrl(rawBgImg) : null,
+        activeLayerId,
+        layerCounter,
+        layers: serializedLayers
+      };
+
+      const blob = new Blob([JSON.stringify(projectData)], { type: 'application/json' });
+      const url = URL.createObjectURL(blob);
+      const link = document.createElement('a');
+      const now = new Date();
+      const stamp = `${now.getFullYear()}${String(now.getMonth() + 1).padStart(2, '0')}${String(now.getDate()).padStart(2, '0')}_${String(now.getHours()).padStart(2, '0')}${String(now.getMinutes()).padStart(2, '0')}`;
+      link.download = `WordOverlay_Project_${stamp}.wov`;
+      link.href = url;
+      link.click();
+      setTimeout(() => URL.revokeObjectURL(url), 1000);
+      showToast('💼 현재 작업 상태를 프로젝트 파일(.wov)로 저장했습니다!');
+    });
+
+    document.getElementById('inputLoadProject').addEventListener('change', async (e) => {
+      const file = e.target.files[0];
+      if (!file) return;
+      try {
+        const text = await file.text();
+        const project = JSON.parse(text);
+        if (!project || project.app !== 'WordOverlay' || !Array.isArray(project.layers)) {
+          throw new Error('올바른 WordOverlay 작업 파일이 아닙니다.');
+        }
+
+        canvas.clear();
+        textLayers = [];
+        deletedLayerStack = [];
+        rawBgImg = null;
+        bgFabricImg = null;
+        activeLayerId = null;
+
+        canvasWidth = project.canvasWidth || 800;
+        canvasHeight = project.canvasHeight || 600;
+        bgOpacity = project.bgOpacity !== undefined ? project.bgOpacity : 1;
+        layerCounter = Math.max(layerCounter, project.layerCounter || 0);
+
+        canvas.setWidth(canvasWidth);
+        canvas.setHeight(canvasHeight);
+
+        const sBgOp = document.getElementById('sliderBgOpacity');
+        const vBgOp = document.getElementById('valBgOpacity');
+        if (sBgOp) sBgOp.value = Math.round(bgOpacity * 100);
+        if (vBgOp) vBgOp.innerText = `${Math.round(bgOpacity * 100)}%`;
+
+        if (project.bgDataUrl) {
+          const bgImg = await loadImageAsync(project.bgDataUrl);
+          rawBgImg = bgImg;
+          bgFabricImg = new fabric.Image(bgImg, {
+            left: 0,
+            top: 0,
+            scaleX: canvasWidth / (bgImg.naturalWidth || bgImg.width || 1),
+            scaleY: canvasHeight / (bgImg.naturalHeight || bgImg.height || 1),
+            opacity: bgOpacity,
+            selectable: false,
+            evented: false
+          });
+          canvas.insertAt(bgFabricImg, 0);
+        }
+
+        const emptyGuide = document.getElementById('emptyGuide');
+        if (emptyGuide) {
+          if (project.bgDataUrl || project.layers.length > 0) {
+            emptyGuide.classList.add('hidden');
+          } else {
+            emptyGuide.classList.remove('hidden');
+          }
+        }
+
+        for (const l of project.layers) {
+          const t = l.transform || {};
+          const passes = l.hasShadow ? Math.max(1, Math.ceil(l.shadowOpacity !== undefined ? l.shadowOpacity : 0.5)) : 1;
+
+          if (l.type === 'font') {
+            const textObj = new fabric.IText(l.text || '', {
+              left: t.left !== undefined ? t.left : canvasWidth / 2,
+              top: t.top !== undefined ? t.top : canvasHeight / 2,
+              originX: 'center',
+              originY: 'center',
+              scaleX: t.scaleX !== undefined ? t.scaleX : 1,
+              scaleY: t.scaleY !== undefined ? t.scaleY : 1,
+              angle: t.angle || 0,
+              flipX: Boolean(t.flipX),
+              flipY: Boolean(t.flipY),
+              fontFamily: l.fontFamily || 'Malgun Gothic',
+              fontSize: l.fontSize || 60,
+              charSpacing: l.charSpacing || 0,
+              lineHeight: l.lineHeight || 1.2,
+              fontWeight: l.fontWeight || 'normal',
+              textAlign: l.textAlign || 'center',
+              fill: l.textColor || '#000000',
+              opacity: l.opacity !== undefined ? l.opacity : 1,
+              shadowBoost: passes,
+              shadowThickness: l.shadowThickness || 0,
+              shadow: buildFabricShadow(l),
+              cornerStyle: 'circle',
+              cornerColor: '#10b981',
+              borderColor: '#10b981',
+              transparentCorners: false
+            });
+            textObj.setControlsVisibility({ mt: false, mb: false });
+            canvas.add(textObj);
+            textLayers.push({
+              id: l.id,
+              type: 'font',
+              name: l.name,
+              text: l.text || '',
+              fontFamily: l.fontFamily || 'Malgun Gothic',
+              fontSize: l.fontSize || 60,
+              charSpacing: l.charSpacing || 0,
+              lineHeight: l.lineHeight || 1.2,
+              fontWeight: l.fontWeight || 'normal',
+              textAlign: l.textAlign || 'center',
+              textColor: l.textColor || '#000000',
+              opacity: l.opacity !== undefined ? l.opacity : 1,
+              hasShadow: Boolean(l.hasShadow),
+              shadowOpacity: l.shadowOpacity !== undefined ? l.shadowOpacity : 0.5,
+              shadowBlur: l.shadowBlur !== undefined ? l.shadowBlur : 10,
+              shadowThickness: l.shadowThickness || 0,
+              shadowAngle: l.shadowAngle !== undefined ? l.shadowAngle : 135,
+              shadowDistance: l.shadowDistance !== undefined ? l.shadowDistance : 5,
+              shadowColor: l.shadowColor || '#000000',
+              fabricObj: textObj
+            });
+          } else if (l.type === 'sticker') {
+            if (!l.rawImgDataUrl) continue;
+            const img = await loadImageAsync(l.rawImgDataUrl);
+            const stickerObj = new fabric.Image(img, {
+              left: t.left !== undefined ? t.left : canvasWidth / 2,
+              top: t.top !== undefined ? t.top : canvasHeight / 2,
+              originX: 'center',
+              originY: 'center',
+              scaleX: t.scaleX !== undefined ? t.scaleX : 1,
+              scaleY: t.scaleY !== undefined ? t.scaleY : 1,
+              angle: t.angle || 0,
+              flipX: Boolean(t.flipX),
+              flipY: Boolean(t.flipY),
+              opacity: l.opacity !== undefined ? l.opacity : 1,
+              shadowBoost: passes,
+              shadowThickness: l.shadowThickness || 0,
+              shadow: buildFabricShadow(l),
+              cornerStyle: 'circle',
+              cornerColor: '#f59e0b',
+              borderColor: '#f59e0b',
+              transparentCorners: false
+            });
+            canvas.add(stickerObj);
+            textLayers.push({
+              id: l.id,
+              type: 'sticker',
+              name: l.name,
+              rawImg: img,
+              opacity: l.opacity !== undefined ? l.opacity : 1,
+              hasShadow: Boolean(l.hasShadow),
+              shadowOpacity: l.shadowOpacity !== undefined ? l.shadowOpacity : 0.5,
+              shadowBlur: l.shadowBlur !== undefined ? l.shadowBlur : 10,
+              shadowThickness: l.shadowThickness || 0,
+              shadowAngle: l.shadowAngle !== undefined ? l.shadowAngle : 135,
+              shadowDistance: l.shadowDistance !== undefined ? l.shadowDistance : 5,
+              shadowColor: l.shadowColor || '#000000',
+              fabricObj: stickerObj
+            });
+          } else {
+            if (!l.rawImgDataUrl) continue;
+            const rawImg = await loadImageAsync(l.rawImgDataUrl);
+            const cleanedCanvas = l.cleanedDataUrl ? await loadCanvasFromDataUrl(l.cleanedDataUrl) : null;
+            const croppedCanvas = l.croppedDataUrl ? await loadCanvasFromDataUrl(l.croppedDataUrl) : null;
+            const newLayer = {
+              id: l.id,
+              type: l.type || 'image',
+              name: l.name,
+              rawImg,
+              cleanedCanvas,
+              croppedCanvas,
+              paperCut: l.paperCut !== undefined ? l.paperCut : 210,
+              inkBoost: l.inkBoost !== undefined ? l.inkBoost : 120,
+              textColor: l.textColor || '#000000',
+              opacity: l.opacity !== undefined ? l.opacity : 1,
+              hasShadow: Boolean(l.hasShadow),
+              shadowOpacity: l.shadowOpacity !== undefined ? l.shadowOpacity : 0.5,
+              shadowBlur: l.shadowBlur !== undefined ? l.shadowBlur : 10,
+              shadowThickness: l.shadowThickness || 0,
+              shadowAngle: l.shadowAngle !== undefined ? l.shadowAngle : 135,
+              shadowDistance: l.shadowDistance !== undefined ? l.shadowDistance : 5,
+              shadowColor: l.shadowColor || '#000000',
+              fabricObj: null
+            };
+            textLayers.push(newLayer);
+            processTextExtractionForLayer(newLayer, l.transform || null);
+          }
+        }
+
+        if (project.activeLayerId) {
+          const activeMatch = textLayers.find(l => l.id === project.activeLayerId);
+          if (activeMatch) {
+            activeLayerId = activeMatch.id;
+            if (activeMatch.fabricObj) canvas.setActiveObject(activeMatch.fabricObj);
+          }
+        }
+        if (!activeLayerId && textLayers.length > 0) {
+          const last = textLayers[textLayers.length - 1];
+          activeLayerId = last.id;
+          if (last.fabricObj) canvas.setActiveObject(last.fabricObj);
+        }
+
+        fitCanvasToScreen();
+        canvas.requestRenderAll();
+        renderLayerBadges();
+        syncControlsToActiveLayer();
+        updateSelectionIndicators();
+        showToast('📂 저장된 작업을 그대로 불러왔습니다! 이어서 작업하세요.');
+      } catch (err) {
+        console.error(err);
+        alert(err.message || '작업 파일을 불러오는 중 오류가 발생했습니다.');
+      } finally {
+        e.target.value = '';
+      }
+    });
+
     // 투명 글씨 스탬프 단독 저장 (현재 선택된 글씨만 투명 PNG로 저장)
     document.getElementById('btnSaveStamp').addEventListener('click', () => {
       const active = getActiveLayer();
@@ -4157,10 +4619,22 @@
       let selectedDatePos = 'bottom-right';
 
       // 패널 열기/닫기
+      const watermarkContainer = document.getElementById('watermarkContainer');
       if (btnToggle && panel) {
         btnToggle.addEventListener('click', () => {
           const isHidden = panel.classList.toggle('hidden');
-          if (arrow) arrow.textContent = isHidden ? '▼' : '▲';
+          if (arrow) {
+            arrow.textContent = isHidden ? '▼' : '▲';
+            arrow.className = isHidden ? 'text-[10px] text-violet-600' : 'text-[10px] text-violet-100';
+          }
+          if (watermarkContainer) {
+            watermarkContainer.className = isHidden
+              ? 'rounded-xl transition-all'
+              : 'rounded-xl border-2 border-violet-400 bg-violet-50/60 shadow-md overflow-hidden transition-all';
+          }
+          btnToggle.className = isHidden
+            ? 'w-full py-2 px-3 bg-violet-50/80 hover:bg-violet-100/80 border border-violet-200 rounded-xl text-xs font-semibold text-violet-800 flex items-center justify-between transition'
+            : 'w-full py-2.5 px-3 bg-violet-600 hover:bg-violet-700 text-xs font-bold text-white flex items-center justify-between transition';
         });
       }
 
@@ -5081,6 +5555,7 @@
 
     // 마지막 설정 복원, 초기 화면 맞춤 및 저장된 프리셋 로드
     loadLastSettings();
+    loadRecentCustomColors();
     fitCanvasToScreen();
     loadSavedPresets();
   </script>
