@@ -7,6 +7,7 @@
   <!-- 오프라인 완전 지원: 최신 Tailwind JS 및 Fabric.js -->
   <script src="tailwind.js"></script>
   <script src="fabric.min.js"></script>
+  <script src="jszip.min.js"></script>
   <style>
     body { touch-action: pan-y; }
     #canvasWrapper {
@@ -128,6 +129,9 @@
       <button id="btnSaveProject" type="button" class="inline-flex items-center px-2.5 sm:px-3 py-1.5 text-xs font-medium rounded-md text-emerald-700 bg-emerald-50 hover:bg-emerald-100 border border-emerald-200 transition" title="현재 작업 상태를 파일로 저장해 나중에 이어서 작업">
         💼 <span class="hidden sm:inline ml-1">작업 저장</span>
       </button>
+      <button id="btnOpenBatchModal" type="button" class="inline-flex items-center px-2.5 sm:px-3 py-1.5 text-xs font-semibold rounded-md text-rose-700 bg-rose-50 hover:bg-rose-100 border border-rose-200 transition" title="명단에서 체크한 사람 이름으로 카드 일괄 생성">
+        📦 <span class="hidden sm:inline ml-1">일괄 만들기</span>
+      </button>
       <div class="w-[1px] h-5 bg-slate-200 hidden sm:block"></div>
       <button id="btnSaveStamp" class="inline-flex items-center px-2.5 sm:px-3 py-1.5 text-xs font-medium rounded-md text-indigo-700 bg-indigo-50 hover:bg-indigo-100 border border-indigo-200 transition">
         📁 <span class="hidden sm:inline">투명 글씨 </span>보관
@@ -215,6 +219,12 @@
               <span class="text-[10px] text-emerald-600 mt-1 truncate max-w-full px-1 block font-mono" title="키보드로 폰트 입력">직접 타이핑</span>
             </button>
           </div>
+
+          <!-- 받는 사람(일괄 치환용) 전용 버튼 -->
+          <button id="btnOpenRecipientInput" type="button" class="w-full py-2 px-3 bg-rose-50/90 hover:bg-rose-100/90 border border-rose-200 rounded-xl text-xs font-semibold text-rose-800 flex items-center justify-between transition" title="일괄 만들기 시 명단 이름으로 자동 치환될 자리 추가">
+            <span>💌 받는 사람 (일괄 이름 자리)</span>
+            <span class="text-[10px] font-normal text-rose-600">1자 이상 입력 후 배치</span>
+          </button>
 
           <!-- 워터마크 추가 통합 컨테이너 (활성 시 헤더~그룹 목록까지 하나로 강조) -->
           <div id="watermarkContainer" class="rounded-xl transition-all">
@@ -669,7 +679,7 @@
               <span>그림자 농도</span>
               <span id="valModalShadowOpacity" class="font-mono text-indigo-400 font-semibold">50%</span>
             </div>
-            <input type="range" id="sliderModalShadowOpacity" min="10" max="100" value="50" class="w-full accent-indigo-500 cursor-pointer">
+            <input type="range" id="sliderModalShadowOpacity" min="10" max="400" value="50" class="w-full accent-indigo-500 cursor-pointer">
           </div>
 
           <!-- 2. 그림자 크기 -->
@@ -956,6 +966,93 @@
     </div>
   </div>
 
+  <!-- 일괄 만들기 (배치 카드 생성) 모달 -->
+  <div id="batchModal" class="hidden fixed inset-0 z-[999998] bg-slate-900/65 backdrop-blur-xs flex items-center justify-center p-3 sm:p-4">
+    <div class="bg-slate-900 border border-slate-700 rounded-xl shadow-2xl w-full max-w-lg flex flex-col overflow-hidden max-h-[92vh]">
+      <!-- 모달 헤더 -->
+      <div class="px-4 py-3 bg-slate-800 border-b border-slate-700 flex items-center justify-between shrink-0">
+        <span class="text-sm font-bold text-white flex items-center space-x-1.5">📦 일괄 만들기 (카드 대량 생성)</span>
+        <button id="btnCloseBatchModal" type="button" class="text-slate-400 hover:text-white text-xs px-2 py-1 rounded hover:bg-slate-700 transition">✕ 닫기</button>
+      </div>
+
+      <!-- 모달 본문 -->
+      <div class="p-4 space-y-3.5 overflow-y-auto flex-1 text-slate-200">
+        <!-- 받는 사람 레이어 상태 안내 -->
+        <div id="batchRecipientStatus" class="p-2.5 rounded-lg border text-xs flex items-center justify-between gap-2">
+          <span id="batchRecipientStatusText">상태 확인 중...</span>
+          <button id="btnQuickAddRecipientFromBatch" type="button" class="hidden px-2.5 py-1 rounded bg-rose-600 hover:bg-rose-500 text-white text-[11px] font-semibold shrink-0 transition">💌 자리 추가</button>
+        </div>
+
+        <!-- 이름 입력 & 저장 -->
+        <div class="space-y-1.5">
+          <label class="text-[11px] font-semibold text-slate-300 block">보낼 사람 이름 추가 (최대 20자)</label>
+          <div class="flex space-x-1.5">
+            <input id="batchNameInput" type="text" maxlength="20" placeholder="예: 홍길동 (최대 20자)" class="flex-1 bg-slate-800 border border-slate-600 rounded-lg px-3 py-2 text-xs text-white focus:outline-none focus:border-rose-400 placeholder-slate-500">
+            <button id="btnBatchAddName" type="button" class="px-3.5 py-2 rounded-lg bg-emerald-600 hover:bg-emerald-500 text-white text-xs font-bold shrink-0 transition">➕ 입력·저장</button>
+          </div>
+          <div class="flex items-center justify-between pt-1">
+            <span class="text-[10px] text-slate-400">입력한 명단은 자동 저장되며 구글 시트/엑셀용 CSV로 백업할 수 있습니다.</span>
+            <div class="flex items-center space-x-1.5 shrink-0">
+              <label class="cursor-pointer px-2 py-1 rounded bg-slate-800 hover:bg-slate-700 border border-slate-600 text-[10px] text-slate-300 transition" title="구글 시트/엑셀에서 저장한 CSV 또는 TXT 불러오기">
+                📂 CSV 열기
+                <input id="inputBatchCsv" type="file" accept=".csv,.txt,text/csv,text/plain" class="hidden">
+              </label>
+              <button id="btnExportBatchCsv" type="button" class="px-2 py-1 rounded bg-slate-800 hover:bg-slate-700 border border-slate-600 text-[10px] text-slate-300 transition" title="현재 명단을 구글 시트/엑셀 호환 CSV로 저장">
+                💾 CSV 저장
+              </button>
+            </div>
+          </div>
+        </div>
+
+        <!-- 명단 체크박스 목록 -->
+        <div class="space-y-1.5">
+          <div class="flex items-center justify-between">
+            <span class="text-[11px] font-semibold text-slate-300">명단 선택 (<span id="batchCheckedCount" class="text-rose-400 font-bold">0</span> / <span id="batchTotalCount">0</span>명)</span>
+            <div class="flex items-center space-x-1.5">
+              <button id="btnBatchSelectAll" type="button" class="px-2 py-0.5 rounded bg-slate-800 hover:bg-slate-700 border border-slate-600 text-[10px] text-slate-300 transition">전체 선택</button>
+              <button id="btnBatchDeselectAll" type="button" class="px-2 py-0.5 rounded bg-slate-800 hover:bg-slate-700 border border-slate-600 text-[10px] text-slate-300 transition">전체 해제</button>
+            </div>
+          </div>
+          <div id="batchRecipientList" class="bg-slate-950/70 border border-slate-700/90 rounded-lg max-h-48 overflow-y-auto divide-y divide-slate-800/80 p-1">
+            <div class="text-center text-xs text-slate-500 py-6">등록된 이름이 없습니다. 위에서 이름을 입력해 주세요.</div>
+          </div>
+        </div>
+
+        <!-- 생성 옵션 & ZIP 파일명 -->
+        <div class="bg-slate-800/60 border border-slate-700/80 rounded-lg p-3 space-y-2.5">
+          <label class="flex items-center space-x-2 cursor-pointer text-xs text-slate-200">
+            <input id="batchAutoFitWidth" type="checkbox" class="w-4 h-4 rounded accent-rose-500 cursor-pointer">
+            <span>원본 자리 폭보다 긴 이름만 자동 축소 (체크 해제 시 항상 동일 크기)</span>
+          </label>
+          <div class="space-y-1">
+            <label for="batchZipFileName" class="text-[11px] font-semibold text-slate-300 block">저장할 ZIP 파일명 (저장 시 폴더 선택)</label>
+            <div class="flex items-center space-x-1.5">
+              <input id="batchZipFileName" type="text" placeholder="카드_2026-12-24" class="flex-1 bg-slate-900 border border-slate-600 rounded-lg px-3 py-1.5 text-xs text-white focus:outline-none focus:border-rose-400">
+              <span class="text-xs text-slate-400 font-mono">.zip</span>
+            </div>
+          </div>
+          <div id="batchProgressWrap" class="hidden space-y-1">
+            <div class="flex justify-between text-[11px] text-rose-300 font-semibold">
+              <span id="batchProgressText">생성 준비 중...</span>
+              <span id="batchProgressPercent">0%</span>
+            </div>
+            <div class="w-full h-1.5 bg-slate-700 rounded-full overflow-hidden">
+              <div id="batchProgressBar" class="h-full bg-rose-500 transition-all duration-150" style="width: 0%"></div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- 모달 푸터 -->
+      <div class="px-4 py-3 bg-slate-800 border-t border-slate-700 flex space-x-2 shrink-0">
+        <button id="btnCancelBatchModal" type="button" class="px-4 py-2 text-xs rounded bg-slate-700 hover:bg-slate-600 text-slate-300 transition">닫기</button>
+        <button id="btnRunBatchExport" type="button" class="flex-1 py-2 text-xs font-bold rounded bg-rose-600 hover:bg-rose-500 text-white shadow-md transition">
+          ✅ 확인 (체크한 사람 카드 생성)
+        </button>
+      </div>
+    </div>
+  </div>
+
   <!-- 알림 토스트 팝업 -->
   <div id="toastNotification" class="fixed bottom-6 left-1/2 -translate-x-1/2 bg-slate-900/95 text-white px-4 py-2.5 rounded-full text-xs font-semibold shadow-2xl backdrop-blur-sm border border-slate-700 transition-all duration-300 opacity-0 pointer-events-none z-[9999999] flex items-center space-x-2">
     <span id="toastMessage">알림</span>
@@ -989,8 +1086,9 @@
         ctx.save();
         const baseOx = ctx.shadowOffsetX;
         const baseOy = ctx.shadowOffsetY;
-        const m = ctx.getTransform ? ctx.getTransform() : { a: 1, b: 0 };
-        const pxScale = Math.hypot(m.a, m.b) || 1;
+        const zoom = obj.canvas ? obj.canvas.getZoom() : 1;
+        const retina = (obj.canvas && typeof obj.canvas.getRetinaScaling === 'function') ? obj.canvas.getRetinaScaling() : 1;
+        const pxScale = (zoom * retina) || 1;
         const maxRadius = thickness * pxScale;
 
         const rings = thickness <= 5
@@ -1471,7 +1569,7 @@
             ? 'bg-indigo-600 text-white border-indigo-600 font-bold shadow-sm' 
             : 'bg-white text-slate-700 border-slate-300 hover:bg-slate-100'
         }`;
-        const icon = l.type === 'font' ? '🔤' : (l.type === 'sticker' ? '🖼️' : '✍️');
+        const icon = l.isRecipient ? '💌' : (l.type === 'font' ? '🔤' : (l.type === 'sticker' ? '🖼️' : '✍️'));
         btn.title = l.name;
         btn.innerHTML = `<span class="shrink-0">${icon}</span><span class="truncate">${l.name}</span>`;
         btn.addEventListener('click', () => {
@@ -2309,6 +2407,8 @@
     }
 
     // 프리셋 적용 로직
+    let lastAppliedPresetName = null;
+
     function applyPresetToCurrent(preset) {
       let active = getActiveLayer();
       if (!active && textLayers.length > 0) {
@@ -2365,6 +2465,8 @@
       if (sShCol) sShCol.value = shadowColor;
 
       // 액티브 레이어 속성 저장
+      lastAppliedPresetName = preset && preset.name ? preset.name : null;
+      active.appliedPresetName = lastAppliedPresetName;
       active.hasShadow = true;
       active.shadowOpacity = shadowOpacity;
       active.shadowBlur = shadowBlur;
@@ -2419,8 +2521,17 @@
 
     document.getElementById('btnOpenPresetModal').addEventListener('click', () => {
       // 현재 스타일 & 변형 탭의 값으로 모달 초기화
-      inputPresetName.value = `나의 스타일 ${myPresets.length + 1}`;
-      inputPresetDesc.value = '';
+      const active = getActiveLayer();
+      const targetPresetName = (active && active.appliedPresetName) || lastAppliedPresetName;
+      const matchedPreset = targetPresetName ? myPresets.find(p => p.name === targetPresetName) : null;
+
+      if (matchedPreset) {
+        inputPresetName.value = matchedPreset.name;
+        inputPresetDesc.value = matchedPreset.desc || '';
+      } else {
+        inputPresetName.value = `나의 스타일 ${myPresets.length + 1}`;
+        inputPresetDesc.value = '';
+      }
       sliderModalShadowOpacity.value = Math.round(shadowOpacity * 100);
       valModalShadowOpacity.innerText = `${sliderModalShadowOpacity.value}%`;
 
@@ -2480,7 +2591,15 @@
         color: modalShadowColorPicker.value
       };
 
-      myPresets.push(newPreset);
+      const existingIdx = myPresets.findIndex(p => p.name === name);
+      if (existingIdx !== -1) {
+        if (!confirm(`이미 등록된 "${name}" 프리셋이 있습니다. 덮어쓰시겠습니까?`)) {
+          return;
+        }
+        myPresets[existingIdx] = newPreset;
+      } else {
+        myPresets.push(newPreset);
+      }
       try {
         localStorage.setItem('wordoverlay_my_presets', JSON.stringify(myPresets));
       } catch (e) {}
@@ -3372,7 +3491,8 @@
         const newLayer = {
           id: newLayerId,
           type: 'font',
-          name: shortName,
+          isRecipient: isRecipientMode,
+          name: isRecipientMode ? `받는사람:${shortName}` : shortName,
           text: extractedText,
           fontFamily: newTextObj.fontFamily,
           fontSize: newTextObj.fontSize,
@@ -3785,6 +3905,7 @@
         if (l.type === 'font') {
           return {
             ...base,
+            isRecipient: Boolean(l.isRecipient),
             text: l.text || (l.fabricObj ? l.fabricObj.text : ''),
             fontFamily: l.fontFamily || 'Malgun Gothic',
             fontSize: l.fontSize || 60,
@@ -3925,6 +4046,7 @@
             textLayers.push({
               id: l.id,
               type: 'font',
+              isRecipient: Boolean(l.isRecipient),
               name: l.name,
               text: l.text || '',
               fontFamily: l.fontFamily || 'Malgun Gothic',
@@ -4131,6 +4253,7 @@
 
       let editingLayerId = null; // null이면 새 레이어 추가, ID가 있으면 기존 레이어 수정
       let authorSaveCallback = null; // 워터마크 작가 입력 저장 모드 콜백
+      let isRecipientMode = false; // 받는 사람(일괄 치환용) 레이어 입력 모드
       let modalState = {
         fontFamily: 'Malgun Gothic, 맑은 고딕, sans-serif',
         fontSize: 60,
@@ -4224,11 +4347,14 @@
         updateFontPreviewStyle();
       }
 
-      function openFontModal(targetLayer = null) {
+      function openFontModal(targetLayer = null, asRecipient = false) {
         authorSaveCallback = null;
+        isRecipientMode = Boolean(asRecipient || (targetLayer && targetLayer.isRecipient));
         if (targetLayer && targetLayer.type === 'font') {
           editingLayerId = targetLayer.id;
-          fontModalTitle.innerText = `✏️ 폰트 텍스트 수정 (${targetLayer.name})`;
+          fontModalTitle.innerText = isRecipientMode
+            ? `💌 받는 사람 자리 수정 (${targetLayer.name})`
+            : `✏️ 폰트 텍스트 수정 (${targetLayer.name})`;
           btnApplyFontInput.innerText = '✅ 변경 사항 적용하기';
           fontTextInput.value = targetLayer.fabricObj ? targetLayer.fabricObj.text : (targetLayer.text || '');
           modalState = {
@@ -4242,9 +4368,11 @@
           };
         } else {
           editingLayerId = null;
-          fontModalTitle.innerText = '🔤 폰트 텍스트 입력';
+          fontModalTitle.innerText = isRecipientMode
+            ? '💌 받는 사람 (일괄 이름 자리) 입력'
+            : '🔤 폰트 텍스트 입력';
           btnApplyFontInput.innerText = '✅ 캔버스에 추가하기';
-          fontTextInput.value = '';
+          fontTextInput.value = isRecipientMode ? '홍길동' : '';
           modalState = {
             fontFamily: fontFamilySelect.value || 'Malgun Gothic, 맑은 고딕, sans-serif',
             fontSize: 60,
@@ -4262,8 +4390,18 @@
 
       function closeFontModal() {
         authorSaveCallback = null;
+        isRecipientMode = false;
         fontModal.classList.add('hidden');
       }
+
+      window.openRecipientFontModal = function () {
+        const existing = textLayers.find(l => l.isRecipient && l.type === 'font');
+        if (existing) {
+          openFontModal(existing, true);
+        } else {
+          openFontModal(null, true);
+        }
+      };
 
       window.openWatermarkAuthorFontModal = function (savedAuthor, onSave) {
         editingLayerId = null;
@@ -4286,7 +4424,11 @@
       };
 
       if (btnOpenFontInput) {
-        btnOpenFontInput.addEventListener('click', () => openFontModal(null));
+        btnOpenFontInput.addEventListener('click', () => openFontModal(null, false));
+      }
+      const btnOpenRecipientInput = document.getElementById('btnOpenRecipientInput');
+      if (btnOpenRecipientInput) {
+        btnOpenRecipientInput.addEventListener('click', () => window.openRecipientFontModal());
       }
       if (btnEditActiveFontLayer) {
         btnEditActiveFontLayer.addEventListener('click', () => {
@@ -4553,7 +4695,8 @@
         const newLayer = {
           id: newLayerId,
           type: 'font',
-          name: shortName,
+          isRecipient: isRecipientMode,
+          name: isRecipientMode ? `받는사람:${shortName}` : shortName,
           text: text,
           fontFamily: modalState.fontFamily,
           fontSize: textObj.fontSize,
@@ -5010,7 +5153,8 @@
         const newLayer = {
           id: newLayerId,
           type: 'font',
-          name: shortName,
+          isRecipient: isRecipientMode,
+          name: isRecipientMode ? `받는사람:${shortName}` : shortName,
           text: text,
           fontFamily,
           fontSize: textObj.fontSize,
@@ -5551,6 +5695,598 @@
       loadSavedLogos();
       loadSavedAuthor();
       loadSavedGroups();
+    })();
+
+    // ==========================================
+    // 일괄 만들기 (배치 카드 생성 & ZIP 저장)
+    // ==========================================
+    (function initBatchProcessingFeature() {
+      const STORAGE_KEY = 'wordoverlay_batch_recipients';
+      const MAX_NAME_LEN = 20;
+
+      const batchModal = document.getElementById('batchModal');
+      const btnOpenBatchModal = document.getElementById('btnOpenBatchModal');
+      const btnCloseBatchModal = document.getElementById('btnCloseBatchModal');
+      const btnCancelBatchModal = document.getElementById('btnCancelBatchModal');
+
+      const batchRecipientStatus = document.getElementById('batchRecipientStatus');
+      const batchRecipientStatusText = document.getElementById('batchRecipientStatusText');
+      const btnQuickAddRecipientFromBatch = document.getElementById('btnQuickAddRecipientFromBatch');
+
+      const batchNameInput = document.getElementById('batchNameInput');
+      const btnBatchAddName = document.getElementById('btnBatchAddName');
+      const inputBatchCsv = document.getElementById('inputBatchCsv');
+      const btnExportBatchCsv = document.getElementById('btnExportBatchCsv');
+
+      const batchCheckedCount = document.getElementById('batchCheckedCount');
+      const batchTotalCount = document.getElementById('batchTotalCount');
+      const btnBatchSelectAll = document.getElementById('btnBatchSelectAll');
+      const btnBatchDeselectAll = document.getElementById('btnBatchDeselectAll');
+      const batchRecipientList = document.getElementById('batchRecipientList');
+
+      const batchAutoFitWidth = document.getElementById('batchAutoFitWidth');
+      const batchZipFileName = document.getElementById('batchZipFileName');
+      const batchProgressWrap = document.getElementById('batchProgressWrap');
+      const batchProgressText = document.getElementById('batchProgressText');
+      const batchProgressPercent = document.getElementById('batchProgressPercent');
+      const batchProgressBar = document.getElementById('batchProgressBar');
+      const btnRunBatchExport = document.getElementById('btnRunBatchExport');
+
+      let recipients = [];
+      let isGenerating = false;
+      let editingRecipientId = null;
+
+      function getTodayStr() {
+        const d = new Date();
+        const yyyy = d.getFullYear();
+        const mm = String(d.getMonth() + 1).padStart(2, '0');
+        const dd = String(d.getDate()).padStart(2, '0');
+        return `${yyyy}-${mm}-${dd}`;
+      }
+
+      function sanitizeFileName(name) {
+        return String(name || '이름없음').replace(/[\\/:*?"<>|]/g, '_').trim() || '이름없음';
+      }
+
+      function loadRecipients() {
+        try {
+          const raw = localStorage.getItem(STORAGE_KEY);
+          if (raw) {
+            const parsed = JSON.parse(raw);
+            if (Array.isArray(parsed)) {
+              recipients = parsed
+                .filter(item => item && typeof item.name === 'string' && item.name.trim())
+                .map(item => ({
+                  id: item.id || ('r_' + Date.now() + '_' + Math.random().toString(36).slice(2, 7)),
+                  name: item.name.trim().slice(0, MAX_NAME_LEN),
+                  checked: item.checked !== false
+                }));
+              return;
+            }
+          }
+        } catch (err) {
+          console.error('명단 불러오기 오류:', err);
+        }
+        recipients = [];
+      }
+
+      function saveRecipients() {
+        try {
+          localStorage.setItem(STORAGE_KEY, JSON.stringify(recipients));
+        } catch (err) {
+          console.error('명단 저장 오류:', err);
+        }
+      }
+
+      function getRecipientLayer() {
+        return textLayers.find(l => l.isRecipient && l.type === 'font' && l.fabricObj) || null;
+      }
+
+      function updateRecipientStatusBanner() {
+        const layer = getRecipientLayer();
+        if (layer) {
+          batchRecipientStatus.className = 'p-2.5 rounded-lg border text-xs flex items-center justify-between gap-2 bg-emerald-950/50 border-emerald-700/70 text-emerald-200';
+          batchRecipientStatusText.innerText = `💌 받는 사람 자리 준비됨 (현재 문구: "${layer.fabricObj.text || layer.text}")`;
+          btnQuickAddRecipientFromBatch.classList.add('hidden');
+        } else {
+          batchRecipientStatus.className = 'p-2.5 rounded-lg border text-xs flex items-center justify-between gap-2 bg-amber-950/50 border-amber-700/70 text-amber-200';
+          batchRecipientStatusText.innerText = '⚠️ 캔버스에 [받는 사람] 자리가 없습니다. 먼저 자리를 추가해 주세요.';
+          btnQuickAddRecipientFromBatch.classList.remove('hidden');
+        }
+      }
+
+      function renderRecipientList() {
+        batchTotalCount.innerText = String(recipients.length);
+        const checkedCount = recipients.filter(r => r.checked).length;
+        batchCheckedCount.innerText = String(checkedCount);
+
+        if (recipients.length === 0) {
+          batchRecipientList.innerHTML = '<div class="text-center text-xs text-slate-500 py-6">등록된 이름이 없습니다. 위에서 이름을 입력해 주세요.</div>';
+          return;
+        }
+
+        batchRecipientList.innerHTML = '';
+        recipients.forEach((item, idx) => {
+          const row = document.createElement('div');
+          row.className = 'flex items-center justify-between px-2.5 py-1.5 hover:bg-slate-800/70 rounded transition';
+
+          if (editingRecipientId === item.id) {
+            const editWrap = document.createElement('div');
+            editWrap.className = 'flex items-center space-x-1.5 flex-1 min-w-0';
+
+            const numSpan = document.createElement('span');
+            numSpan.className = 'text-[10px] text-slate-500 w-5 text-right shrink-0 font-mono';
+            numSpan.innerText = `${idx + 1}.`;
+
+            const editInput = document.createElement('input');
+            editInput.type = 'text';
+            editInput.value = item.name;
+            editInput.className = 'flex-1 min-w-0 bg-slate-900 border border-indigo-400 rounded px-2 py-1 text-xs text-white select-text focus:outline-none';
+
+            const commitEdit = () => {
+              const rawEdit = (editInput.value || '').trim();
+              if (!rawEdit) {
+                alert('이름을 입력해 주세요.');
+                editInput.focus();
+                return;
+              }
+              if (rawEdit.length > MAX_NAME_LEN) {
+                alert(`이름은 최대 ${MAX_NAME_LEN}자까지 입력할 수 있습니다. (현재 ${rawEdit.length}자)`);
+                editInput.focus();
+                return;
+              }
+              item.name = rawEdit;
+              editingRecipientId = null;
+              saveRecipients();
+              renderRecipientList();
+            };
+
+            const cancelEdit = () => {
+              editingRecipientId = null;
+              renderRecipientList();
+            };
+
+            editInput.addEventListener('keydown', (e) => {
+              e.stopPropagation();
+              if (e.key === 'Enter') {
+                e.preventDefault();
+                commitEdit();
+              } else if (e.key === 'Escape') {
+                e.preventDefault();
+                cancelEdit();
+              }
+            });
+
+            const saveBtn = document.createElement('button');
+            saveBtn.type = 'button';
+            saveBtn.className = 'text-emerald-400 hover:text-emerald-300 text-xs px-1.5 py-0.5 rounded hover:bg-slate-700/70 font-bold shrink-0 transition';
+            saveBtn.title = '저장';
+            saveBtn.innerText = '✓';
+            saveBtn.addEventListener('click', commitEdit);
+
+            const cancelBtn = document.createElement('button');
+            cancelBtn.type = 'button';
+            cancelBtn.className = 'text-slate-400 hover:text-slate-200 text-xs px-1.5 py-0.5 rounded hover:bg-slate-700/70 shrink-0 transition';
+            cancelBtn.title = '취소';
+            cancelBtn.innerText = '✕';
+            cancelBtn.addEventListener('click', cancelEdit);
+
+            editWrap.appendChild(numSpan);
+            editWrap.appendChild(editInput);
+            editWrap.appendChild(saveBtn);
+            editWrap.appendChild(cancelBtn);
+            row.appendChild(editWrap);
+            batchRecipientList.appendChild(row);
+            editInput.focus();
+            editInput.select();
+            return;
+          }
+
+          const label = document.createElement('label');
+          label.className = 'flex items-center space-x-2.5 flex-1 cursor-pointer min-w-0';
+
+          const cb = document.createElement('input');
+          cb.type = 'checkbox';
+          cb.checked = Boolean(item.checked);
+          cb.className = 'w-4 h-4 rounded accent-rose-500 cursor-pointer shrink-0';
+          cb.addEventListener('change', () => {
+            item.checked = cb.checked;
+            saveRecipients();
+            batchCheckedCount.innerText = String(recipients.filter(r => r.checked).length);
+          });
+
+          const numSpan = document.createElement('span');
+          numSpan.className = 'text-[10px] text-slate-500 w-5 text-right shrink-0 font-mono';
+          numSpan.innerText = `${idx + 1}.`;
+
+          const nameSpan = document.createElement('span');
+          nameSpan.className = 'text-xs text-slate-100 font-medium truncate';
+          nameSpan.innerText = item.name;
+
+          label.appendChild(cb);
+          label.appendChild(numSpan);
+          label.appendChild(nameSpan);
+
+          const actions = document.createElement('div');
+          actions.className = 'flex items-center space-x-0.5 shrink-0 ml-2';
+
+          const editBtn = document.createElement('button');
+          editBtn.type = 'button';
+          editBtn.className = 'text-slate-400 hover:text-indigo-400 text-xs px-1.5 py-0.5 rounded hover:bg-slate-700/70 transition';
+          editBtn.title = '이름 수정';
+          editBtn.innerText = '✏️';
+          editBtn.addEventListener('click', () => {
+            editingRecipientId = item.id;
+            renderRecipientList();
+          });
+
+          const delBtn = document.createElement('button');
+          delBtn.type = 'button';
+          delBtn.className = 'text-slate-500 hover:text-rose-400 text-xs px-1.5 py-0.5 rounded hover:bg-slate-700/70 transition';
+          delBtn.title = '삭제';
+          delBtn.innerText = '✕';
+          delBtn.addEventListener('click', () => {
+            recipients = recipients.filter(r => r.id !== item.id);
+            saveRecipients();
+            renderRecipientList();
+          });
+
+          actions.appendChild(editBtn);
+          actions.appendChild(delBtn);
+
+          row.appendChild(label);
+          row.appendChild(actions);
+          batchRecipientList.appendChild(row);
+        });
+      }
+
+      function addRecipientName() {
+        const raw = (batchNameInput.value || '').trim();
+        if (!raw) {
+          alert('보낼 사람 이름을 입력해 주세요.');
+          batchNameInput.focus();
+          return;
+        }
+        const trimmed = raw.slice(0, MAX_NAME_LEN);
+        if (raw.length > MAX_NAME_LEN) {
+          showToast(`이름은 최대 ${MAX_NAME_LEN}자까지만 입력되어 "${trimmed}"(으)로 추가됩니다.`);
+        }
+        recipients.push({
+          id: 'r_' + Date.now() + '_' + Math.random().toString(36).slice(2, 7),
+          name: trimmed,
+          checked: true
+        });
+        saveRecipients();
+        renderRecipientList();
+        batchNameInput.value = '';
+        batchNameInput.focus();
+      }
+
+      function openBatchModal() {
+        loadRecipients();
+        updateRecipientStatusBanner();
+        renderRecipientList();
+        if (!batchZipFileName.value.trim()) {
+          batchZipFileName.value = `카드_${getTodayStr()}`;
+        }
+        batchProgressWrap.classList.add('hidden');
+        batchModal.classList.remove('hidden');
+        setTimeout(() => batchNameInput.focus(), 50);
+      }
+
+      function closeBatchModal() {
+        if (isGenerating) return;
+        batchModal.classList.add('hidden');
+      }
+
+      async function saveBlobWithPicker(blob, suggestedFileName, mimeType, extLabel, extWithDot) {
+        if (typeof window.showSaveFilePicker === 'function') {
+          try {
+            const handle = await window.showSaveFilePicker({
+              suggestedName: suggestedFileName,
+              types: [{
+                description: extLabel,
+                accept: { [mimeType]: [extWithDot] }
+              }]
+            });
+            const writable = await handle.createWritable();
+            await writable.write(blob);
+            await writable.close();
+            return 'saved';
+          } catch (err) {
+            if (err && err.name === 'AbortError') {
+              return 'cancelled';
+            }
+            console.warn('showSaveFilePicker 실패, 기본 다운로드로 전환:', err);
+          }
+        }
+        const url = URL.createObjectURL(blob);
+        const a = document.createElement('a');
+        a.href = url;
+        a.download = suggestedFileName;
+        a.click();
+        setTimeout(() => URL.revokeObjectURL(url), 1000);
+        return 'saved';
+      }
+
+      if (btnOpenBatchModal) {
+        btnOpenBatchModal.addEventListener('click', openBatchModal);
+      }
+      btnCloseBatchModal.addEventListener('click', closeBatchModal);
+      btnCancelBatchModal.addEventListener('click', closeBatchModal);
+
+      btnQuickAddRecipientFromBatch.addEventListener('click', () => {
+        closeBatchModal();
+        if (typeof window.openRecipientFontModal === 'function') {
+          window.openRecipientFontModal();
+        }
+      });
+
+      btnBatchAddName.addEventListener('click', addRecipientName);
+      batchNameInput.addEventListener('keydown', (e) => {
+        if (e.key === 'Enter') {
+          e.preventDefault();
+          addRecipientName();
+        }
+      });
+
+      btnBatchSelectAll.addEventListener('click', () => {
+        recipients.forEach(r => { r.checked = true; });
+        saveRecipients();
+        renderRecipientList();
+      });
+
+      btnBatchDeselectAll.addEventListener('click', () => {
+        recipients.forEach(r => { r.checked = false; });
+        saveRecipients();
+        renderRecipientList();
+      });
+
+      // CSV 내보내기 (구글 스프레드시트 / 엑셀 호환 UTF-8 BOM)
+      btnExportBatchCsv.addEventListener('click', async () => {
+        if (recipients.length === 0) {
+          alert('저장할 명단이 없습니다.');
+          return;
+        }
+        const lines = ['이름,체크'];
+        recipients.forEach(r => {
+          const safeCsvName = `"${String(r.name).replace(/"/g, '""')}"`;
+          lines.push(`${safeCsvName},${r.checked ? 'O' : 'X'}`);
+        });
+        const csvContent = '\uFEFF' + lines.join('\r\n');
+        const blob = new Blob([csvContent], { type: 'text/csv;charset=utf-8;' });
+        const status = await saveBlobWithPicker(blob, `명단_${getTodayStr()}.csv`, 'text/csv', 'CSV 파일 (구글 시트/엑셀)', '.csv');
+        if (status === 'saved') {
+          showToast('💾 명단 CSV 파일이 저장되었습니다.');
+        }
+      });
+
+      function parseCsvLine(line) {
+        if (!line.includes('"') && line.includes('\t') && !line.includes(',')) {
+          return line.split('\t').map(c => c.trim());
+        }
+        const cols = [];
+        let cur = '';
+        let inQuotes = false;
+        for (let i = 0; i < line.length; i++) {
+          const ch = line[i];
+          if (ch === '"') {
+            if (inQuotes && line[i + 1] === '"') {
+              cur += '"';
+              i++;
+            } else {
+              inQuotes = !inQuotes;
+            }
+          } else if (ch === ',' && !inQuotes) {
+            cols.push(cur.trim());
+            cur = '';
+          } else {
+            cur += ch;
+          }
+        }
+        cols.push(cur.trim());
+        return cols;
+      }
+
+      // CSV / TXT 불러오기
+      inputBatchCsv.addEventListener('change', (e) => {
+        const file = e.target.files[0];
+        if (!file) return;
+        const reader = new FileReader();
+        reader.onload = (ev) => {
+          const text = String(ev.target.result || '').replace(/^\uFEFF/, '');
+          const rows = text.split(/\r?\n/).map(line => line.trim()).filter(Boolean);
+          const imported = [];
+          rows.forEach((line, idx) => {
+            const cols = parseCsvLine(line);
+            const name = (cols[0] || '').trim();
+            if (!name) return;
+            if (idx === 0 && (name === '이름' || name.toLowerCase() === 'name')) return;
+            const flag = (cols[1] || '').trim().toLowerCase();
+            const isChecked = cols.length < 2 || ['o', '1', 'true', 'v', 'y', 'yes', '체크', '✓', '✔'].includes(flag);
+            imported.push({
+              id: 'r_' + Date.now() + '_' + idx + '_' + Math.random().toString(36).slice(2, 6),
+              name: name.slice(0, MAX_NAME_LEN),
+              checked: isChecked
+            });
+          });
+          if (imported.length === 0) {
+            alert('불러올 수 있는 이름이 없습니다.');
+            return;
+          }
+          recipients = imported;
+          saveRecipients();
+          renderRecipientList();
+          showToast(`📂 명단 ${imported.length}명을 불러왔습니다.`);
+        };
+        reader.readAsText(file, 'utf-8');
+        e.target.value = '';
+      });
+
+      // 일괄 이미지 카드 생성 및 ZIP 저장
+      btnRunBatchExport.addEventListener('click', async () => {
+        if (isGenerating) return;
+        if (!bgFabricImg && textLayers.length === 0) {
+          alert('먼저 배경 사진이나 카드를 구성해 주세요.');
+          return;
+        }
+        const recipientLayer = getRecipientLayer();
+        if (!recipientLayer) {
+          alert('캔버스에 [받는 사람] 자리가 없습니다.\n먼저 [받는 사람] 버튼을 눌러 자리를 추가해 주세요.');
+          return;
+        }
+        const targets = recipients.filter(r => r.checked);
+        if (targets.length === 0) {
+          alert('카드를 생성할 사람을 1명 이상 체크해 주세요.');
+          return;
+        }
+        if (typeof JSZip === 'undefined') {
+          alert('ZIP 압축 라이브러리(jszip.min.js)를 불러오지 못했습니다.');
+          return;
+        }
+
+        const rawZipName = sanitizeFileName(batchZipFileName.value || `카드_${getTodayStr()}`);
+        const zipFileName = rawZipName.toLowerCase().endsWith('.zip') ? rawZipName : `${rawZipName}.zip`;
+        const autoFit = Boolean(batchAutoFitWidth.checked);
+
+        isGenerating = true;
+        btnRunBatchExport.disabled = true;
+        btnRunBatchExport.classList.add('opacity-60', 'cursor-not-allowed');
+        batchProgressWrap.classList.remove('hidden');
+
+        const fObj = recipientLayer.fabricObj;
+        const origText = fObj.text;
+        const origLeft = fObj.left;
+        const origTop = fObj.top;
+        const origAngle = fObj.angle || 0;
+        const origFontSize = fObj.fontSize;
+        const origFontFamily = fObj.fontFamily;
+        const origFontWeight = fObj.fontWeight;
+        const origCharSpacing = fObj.charSpacing;
+        const origLineHeight = fObj.lineHeight;
+        const origTextAlign = fObj.textAlign || 'center';
+        const origScaleX = fObj.scaleX !== undefined ? fObj.scaleX : 1;
+        const origScaleY = fObj.scaleY !== undefined ? fObj.scaleY : 1;
+        const origScaledWidth = (fObj.width || 0) * origScaleX;
+        const origScaledHeight = (fObj.height || 0) * origScaleY;
+
+        const rad = (origAngle * Math.PI) / 180;
+        const cosA = Math.cos(rad);
+        const sinA = Math.sin(rad);
+
+        try {
+          canvas.discardActiveObject();
+          canvas.setZoom(1);
+          canvas.setDimensions({ width: canvasWidth, height: canvasHeight });
+
+          const zip = new JSZip();
+          const usedNames = {};
+
+          for (let i = 0; i < targets.length; i++) {
+            const person = targets[i];
+            const pct = Math.round(((i + 1) / targets.length) * 100);
+            batchProgressText.innerText = `${person.name} 카드 생성 중... (${i + 1}/${targets.length})`;
+            batchProgressPercent.innerText = `${pct}%`;
+            batchProgressBar.style.width = `${pct}%`;
+
+            // 어떤 상황에서도 항상 한 줄로 유지
+            const singleLineName = String(person.name || '').replace(/\r?\n/g, ' ').trim();
+
+            fObj.set({
+              text: singleLineName,
+              left: origLeft,
+              top: origTop,
+              fontSize: origFontSize,
+              fontFamily: origFontFamily,
+              fontWeight: origFontWeight,
+              charSpacing: origCharSpacing,
+              lineHeight: origLineHeight,
+              textAlign: origTextAlign,
+              scaleX: origScaleX,
+              scaleY: origScaleY
+            });
+            fObj.initDimensions();
+
+            if (autoFit && origScaledWidth > 0) {
+              const newScaledWidth = (fObj.width || 0) * origScaleX;
+              if (newScaledWidth > origScaledWidth) {
+                const ratio = origScaledWidth / newScaledWidth;
+                fObj.set({
+                  scaleX: origScaleX * ratio,
+                  scaleY: origScaleY * ratio
+                });
+                fObj.initDimensions();
+              }
+            }
+
+            // 정렬 기준(좌/우/가운데) 및 2줄 시 상단 시작 위치 유지
+            const finalScaledWidth = (fObj.width || 0) * (fObj.scaleX !== undefined ? fObj.scaleX : 1);
+            const finalScaledHeight = (fObj.height || 0) * (fObj.scaleY !== undefined ? fObj.scaleY : 1);
+
+            let dx = 0;
+            if (origTextAlign === 'left') {
+              dx = (finalScaledWidth - origScaledWidth) / 2;
+            } else if (origTextAlign === 'right') {
+              dx = -(finalScaledWidth - origScaledWidth) / 2;
+            }
+            const dy = (finalScaledHeight - origScaledHeight) / 2;
+
+            fObj.set({
+              left: origLeft + dx * cosA - dy * sinA,
+              top: origTop + dx * sinA + dy * cosA
+            });
+
+            fObj.dirty = true;
+            canvas.renderAll();
+
+            const dataUrl = canvas.toDataURL({ format: 'png', quality: 1.0 });
+            const base64Data = dataUrl.split(',')[1];
+
+            const baseFileName = `카드_${sanitizeFileName(person.name)}`;
+            usedNames[baseFileName] = (usedNames[baseFileName] || 0) + 1;
+            const entryName = usedNames[baseFileName] > 1
+              ? `${baseFileName}_${usedNames[baseFileName]}.png`
+              : `${baseFileName}.png`;
+
+            zip.file(entryName, base64Data, { base64: true });
+            await new Promise(resolve => setTimeout(resolve, 0));
+          }
+
+          batchProgressText.innerText = 'ZIP 파일 압축 중...';
+          const zipBlob = await zip.generateAsync({ type: 'blob' });
+
+          const saveStatus = await saveBlobWithPicker(zipBlob, zipFileName, 'application/zip', 'ZIP 압축 파일', '.zip');
+          if (saveStatus === 'saved') {
+            showToast(`✅ ${targets.length}명의 이미지 카드가 "${zipFileName}"에 저장되었습니다!`);
+            batchModal.classList.add('hidden');
+          } else {
+            showToast('저장이 취소되었습니다.');
+          }
+        } catch (err) {
+          console.error('일괄 생성 오류:', err);
+          alert('일괄 생성 중 오류가 발생했습니다: ' + (err.message || err));
+        } finally {
+          fObj.set({
+            text: origText,
+            left: origLeft,
+            top: origTop,
+            fontSize: origFontSize,
+            fontFamily: origFontFamily,
+            fontWeight: origFontWeight,
+            charSpacing: origCharSpacing,
+            lineHeight: origLineHeight,
+            textAlign: origTextAlign,
+            scaleX: origScaleX,
+            scaleY: origScaleY
+          });
+          fObj.initDimensions();
+          fObj.dirty = true;
+          fitCanvasToScreen();
+          isGenerating = false;
+          btnRunBatchExport.disabled = false;
+          btnRunBatchExport.classList.remove('opacity-60', 'cursor-not-allowed');
+        }
+      });
     })();
 
     // 마지막 설정 복원, 초기 화면 맞춤 및 저장된 프리셋 로드
