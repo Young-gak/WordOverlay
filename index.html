@@ -220,12 +220,6 @@
             </button>
           </div>
 
-          <!-- 받는 사람(일괄 치환용) 전용 버튼 -->
-          <button id="btnOpenRecipientInput" type="button" class="w-full py-2 px-3 bg-rose-50/90 hover:bg-rose-100/90 border border-rose-200 rounded-xl text-xs font-semibold text-rose-800 flex items-center justify-between transition" title="일괄 만들기 시 명단 이름으로 자동 치환될 자리 추가">
-            <span>💌 받는 사람 (일괄 이름 자리)</span>
-            <span class="text-[10px] font-normal text-rose-600">1자 이상 입력 후 배치</span>
-          </button>
-
           <!-- 워터마크 추가 통합 컨테이너 (활성 시 헤더~그룹 목록까지 하나로 강조) -->
           <div id="watermarkContainer" class="rounded-xl transition-all">
             <button id="btnToggleWatermarkPanel" type="button" class="w-full py-2 px-3 bg-violet-50/80 hover:bg-violet-100/80 border border-violet-200 rounded-xl text-xs font-semibold text-violet-800 flex items-center justify-between transition">
@@ -987,16 +981,17 @@
         <div class="space-y-1.5">
           <label class="text-[11px] font-semibold text-slate-300 block">보낼 사람 이름 추가 (최대 20자)</label>
           <div class="flex space-x-1.5">
-            <input id="batchNameInput" type="text" maxlength="20" placeholder="예: 홍길동 (최대 20자)" class="flex-1 bg-slate-800 border border-slate-600 rounded-lg px-3 py-2 text-xs text-white focus:outline-none focus:border-rose-400 placeholder-slate-500">
+            <input id="batchNameInput" type="text" maxlength="20" placeholder="예: 홍길동 (최대 20자 · 입력 시 실시간 검색)" class="flex-1 bg-slate-800 border border-slate-600 rounded-lg px-3 py-2 text-xs text-white focus:outline-none focus:border-rose-400 placeholder-slate-500">
             <button id="btnBatchAddName" type="button" class="px-3.5 py-2 rounded-lg bg-emerald-600 hover:bg-emerald-500 text-white text-xs font-bold shrink-0 transition">➕ 입력·저장</button>
           </div>
+          <div id="batchNameSearchHint" class="hidden text-[11px] px-2.5 py-1.5 rounded-lg border"></div>
           <div class="flex items-center justify-between pt-1">
             <span class="text-[10px] text-slate-400">입력한 명단은 자동 저장되며 구글 시트/엑셀용 CSV로 백업할 수 있습니다.</span>
             <div class="flex items-center space-x-1.5 shrink-0">
-              <label class="cursor-pointer px-2 py-1 rounded bg-slate-800 hover:bg-slate-700 border border-slate-600 text-[10px] text-slate-300 transition" title="구글 시트/엑셀에서 저장한 CSV 또는 TXT 불러오기">
+              <button id="btnOpenBatchCsv" type="button" class="px-2 py-1 rounded bg-slate-800 hover:bg-slate-700 border border-slate-600 text-[10px] text-slate-300 transition" title="구글 시트/엑셀에서 저장한 CSV 또는 TXT 불러오기">
                 📂 CSV 열기
-                <input id="inputBatchCsv" type="file" accept=".csv,.txt,text/csv,text/plain" class="hidden">
-              </label>
+              </button>
+              <input id="inputBatchCsv" type="file" accept=".csv,.txt,text/csv,text/plain" class="hidden">
               <button id="btnExportBatchCsv" type="button" class="px-2 py-1 rounded bg-slate-800 hover:bg-slate-700 border border-slate-600 text-[10px] text-slate-300 transition" title="현재 명단을 구글 시트/엑셀 호환 CSV로 저장">
                 💾 CSV 저장
               </button>
@@ -1006,9 +1001,13 @@
 
         <!-- 명단 체크박스 목록 -->
         <div class="space-y-1.5">
-          <div class="flex items-center justify-between">
+          <div class="flex flex-wrap items-center justify-between gap-1.5">
             <span class="text-[11px] font-semibold text-slate-300">명단 선택 (<span id="batchCheckedCount" class="text-rose-400 font-bold">0</span> / <span id="batchTotalCount">0</span>명)</span>
-            <div class="flex items-center space-x-1.5">
+            <div class="flex flex-wrap items-center gap-1">
+              <span class="text-[10px] text-slate-400 mr-0.5">정렬</span>
+              <button id="btnBatchSortAsc" type="button" class="px-2 py-0.5 rounded bg-slate-800 hover:bg-slate-700 border border-slate-600 text-[10px] text-slate-300 transition" title="가나다/ABC 순으로 정렬">올림차순</button>
+              <button id="btnBatchSortDesc" type="button" class="px-2 py-0.5 rounded bg-slate-800 hover:bg-slate-700 border border-slate-600 text-[10px] text-slate-300 transition" title="가나다/ABC 역순으로 정렬">내림차순</button>
+              <span class="text-slate-700 text-[10px]">|</span>
               <button id="btnBatchSelectAll" type="button" class="px-2 py-0.5 rounded bg-slate-800 hover:bg-slate-700 border border-slate-600 text-[10px] text-slate-300 transition">전체 선택</button>
               <button id="btnBatchDeselectAll" type="button" class="px-2 py-0.5 rounded bg-slate-800 hover:bg-slate-700 border border-slate-600 text-[10px] text-slate-300 transition">전체 해제</button>
             </div>
@@ -1026,9 +1025,22 @@
           </label>
           <div class="space-y-1">
             <label for="batchZipFileName" class="text-[11px] font-semibold text-slate-300 block">저장할 ZIP 파일명 (저장 시 폴더 선택)</label>
-            <div class="flex items-center space-x-1.5">
-              <input id="batchZipFileName" type="text" placeholder="카드_2026-12-24" class="flex-1 bg-slate-900 border border-slate-600 rounded-lg px-3 py-1.5 text-xs text-white focus:outline-none focus:border-rose-400">
-              <span class="text-xs text-slate-400 font-mono">.zip</span>
+            <div class="flex items-center space-x-2">
+              <div class="flex-1 flex items-center space-x-1.5">
+                <input id="batchZipFileName" type="text" placeholder="카드_2026-12-24" class="flex-1 min-w-0 bg-slate-900 border border-slate-600 rounded-lg px-3 py-1.5 text-xs text-white focus:outline-none focus:border-rose-400">
+                <span class="text-xs text-slate-400 font-mono shrink-0">.zip</span>
+              </div>
+              <input id="batchSaveZip" type="checkbox" checked title="ZIP 압축 파일로 저장" class="w-4 h-4 rounded accent-rose-500 cursor-pointer shrink-0">
+            </div>
+          </div>
+          <div class="pt-1 border-t border-slate-700/60 space-y-1">
+            <label class="flex items-center justify-between gap-2 cursor-pointer text-[11px] font-semibold text-slate-300">
+              <span>개별적 파일 저장 (저장 시 폴더 선택)</span>
+              <input id="batchSaveIndividual" type="checkbox" title="압축 없이 개별 PNG 파일로 저장" class="w-4 h-4 rounded accent-rose-500 cursor-pointer shrink-0">
+            </label>
+            <div id="batchSavedDirRow" class="hidden flex items-center justify-between gap-2 text-[10px] text-slate-400 pl-0.5">
+              <span id="batchSavedDirName" class="truncate">📁 지정된 폴더: 없음 (저장 시 선택)</span>
+              <button id="btnChangeBatchDir" type="button" class="px-2 py-0.5 rounded bg-slate-700 hover:bg-slate-600 text-slate-200 shrink-0 transition">폴더 변경</button>
             </div>
           </div>
           <div id="batchProgressWrap" class="hidden space-y-1">
@@ -4424,7 +4436,7 @@
             charSpacing: 0,
             lineHeight: 1.2,
             fontWeight: 'normal',
-            textAlign: 'center',
+            textAlign: isRecipientMode ? 'left' : 'center',
             textColor: currentTextColor || '#000000'
           };
         }
@@ -4470,10 +4482,6 @@
 
       if (btnOpenFontInput) {
         btnOpenFontInput.addEventListener('click', () => openFontModal(null, false));
-      }
-      const btnOpenRecipientInput = document.getElementById('btnOpenRecipientInput');
-      if (btnOpenRecipientInput) {
-        btnOpenRecipientInput.addEventListener('click', () => window.openRecipientFontModal());
       }
       if (btnEditActiveFontLayer) {
         btnEditActiveFontLayer.addEventListener('click', () => {
@@ -5760,17 +5768,26 @@
 
       const batchNameInput = document.getElementById('batchNameInput');
       const btnBatchAddName = document.getElementById('btnBatchAddName');
+      const batchNameSearchHint = document.getElementById('batchNameSearchHint');
+      const btnOpenBatchCsv = document.getElementById('btnOpenBatchCsv');
       const inputBatchCsv = document.getElementById('inputBatchCsv');
       const btnExportBatchCsv = document.getElementById('btnExportBatchCsv');
 
       const batchCheckedCount = document.getElementById('batchCheckedCount');
       const batchTotalCount = document.getElementById('batchTotalCount');
+      const btnBatchSortAsc = document.getElementById('btnBatchSortAsc');
+      const btnBatchSortDesc = document.getElementById('btnBatchSortDesc');
       const btnBatchSelectAll = document.getElementById('btnBatchSelectAll');
       const btnBatchDeselectAll = document.getElementById('btnBatchDeselectAll');
       const batchRecipientList = document.getElementById('batchRecipientList');
 
       const batchAutoFitWidth = document.getElementById('batchAutoFitWidth');
       const batchZipFileName = document.getElementById('batchZipFileName');
+      const batchSaveZip = document.getElementById('batchSaveZip');
+      const batchSaveIndividual = document.getElementById('batchSaveIndividual');
+      const batchSavedDirRow = document.getElementById('batchSavedDirRow');
+      const batchSavedDirName = document.getElementById('batchSavedDirName');
+      const btnChangeBatchDir = document.getElementById('btnChangeBatchDir');
       const batchProgressWrap = document.getElementById('batchProgressWrap');
       const batchProgressText = document.getElementById('batchProgressText');
       const batchProgressPercent = document.getElementById('batchProgressPercent');
@@ -5780,6 +5797,8 @@
       let recipients = [];
       let isGenerating = false;
       let editingRecipientId = null;
+      let highlightedRecipientId = null;
+      let lastSearchQuery = '';
 
       function getTodayStr() {
         const d = new Date();
@@ -5845,15 +5864,67 @@
         const checkedCount = recipients.filter(r => r.checked).length;
         batchCheckedCount.innerText = String(checkedCount);
 
+        const query = (batchNameInput.value || '').trim().slice(0, MAX_NAME_LEN);
+        const queryLower = query.toLowerCase();
+
+        let displayList = recipients;
+        let exactCount = 0;
+        let matchCount = 0;
+
+        if (query) {
+          const exact = [];
+          const starts = [];
+          const contains = [];
+          const rest = [];
+          recipients.forEach(item => {
+            const nameLower = item.name.toLowerCase();
+            if (item.name === query) {
+              exact.push(item);
+            } else if (nameLower.startsWith(queryLower)) {
+              starts.push(item);
+            } else if (nameLower.includes(queryLower)) {
+              contains.push(item);
+            } else {
+              rest.push(item);
+            }
+          });
+          exactCount = exact.length;
+          matchCount = exact.length + starts.length + contains.length;
+          displayList = [...exact, ...starts, ...contains, ...rest];
+        }
+
+        if (batchNameSearchHint) {
+          if (query && exactCount > 0) {
+            batchNameSearchHint.className = 'text-[11px] px-2.5 py-1.5 rounded-lg border bg-amber-950/60 border-amber-600/70 text-amber-200 font-semibold';
+            batchNameSearchHint.innerText = `⚠️ "${query}"은(는) 이미 목록에 등록되어 있습니다. (맨 위에 강조 표시됨)`;
+          } else if (query && matchCount > 0) {
+            batchNameSearchHint.className = 'text-[11px] px-2.5 py-1.5 rounded-lg border bg-sky-950/50 border-sky-700/60 text-sky-200';
+            batchNameSearchHint.innerText = `🔍 "${query}" 포함 이름 ${matchCount}명 (목록 맨 위 표시 중)`;
+          } else {
+            batchNameSearchHint.className = 'hidden text-[11px] px-2.5 py-1.5 rounded-lg border';
+            batchNameSearchHint.innerText = '';
+          }
+        }
+
         if (recipients.length === 0) {
           batchRecipientList.innerHTML = '<div class="text-center text-xs text-slate-500 py-6">등록된 이름이 없습니다. 위에서 이름을 입력해 주세요.</div>';
           return;
         }
 
         batchRecipientList.innerHTML = '';
-        recipients.forEach((item, idx) => {
+        displayList.forEach((item, idx) => {
+          const isExact = Boolean(query && item.name === query);
+          const isPartialMatch = Boolean(query && !isExact && item.name.toLowerCase().includes(queryLower));
+          const isHighlighted = highlightedRecipientId === item.id;
+
           const row = document.createElement('div');
-          row.className = 'flex items-center justify-between px-2.5 py-1.5 hover:bg-slate-800/70 rounded transition';
+          if (isExact || isHighlighted) {
+            row.className = 'flex items-center justify-between px-2.5 py-1.5 rounded transition bg-amber-950/70 border border-amber-500/80';
+          } else if (isPartialMatch) {
+            row.className = 'flex items-center justify-between px-2.5 py-1.5 rounded transition bg-sky-950/40 border-l-2 border-sky-400 hover:bg-sky-950/60';
+          } else {
+            row.className = 'flex items-center justify-between px-2.5 py-1.5 hover:bg-slate-800/70 rounded transition';
+          }
 
           if (editingRecipientId === item.id) {
             const editWrap = document.createElement('div');
@@ -5951,6 +6022,12 @@
           label.appendChild(cb);
           label.appendChild(numSpan);
           label.appendChild(nameSpan);
+          if (isExact || isHighlighted) {
+            const dupBadge = document.createElement('span');
+            dupBadge.className = 'text-[10px] text-amber-300 font-semibold shrink-0 ml-1';
+            dupBadge.innerText = '✓ 이미 등록됨';
+            label.appendChild(dupBadge);
+          }
 
           const actions = document.createElement('div');
           actions.className = 'flex items-center space-x-0.5 shrink-0 ml-2';
@@ -5993,22 +6070,38 @@
           return;
         }
         const trimmed = raw.slice(0, MAX_NAME_LEN);
+        const existing = recipients.find(r => r.name === trimmed);
+        if (existing) {
+          existing.checked = true;
+          highlightedRecipientId = existing.id;
+          saveRecipients();
+          renderRecipientList();
+          batchRecipientList.scrollTop = 0;
+          showToast(`⚠️ "${existing.name}"은(는) 이미 등록되어 있어 선택(체크) 및 강조 표시했습니다.`);
+          batchNameInput.focus();
+          return;
+        }
+        highlightedRecipientId = null;
         if (raw.length > MAX_NAME_LEN) {
           showToast(`이름은 최대 ${MAX_NAME_LEN}자까지만 입력되어 "${trimmed}"(으)로 추가됩니다.`);
         }
-        recipients.push({
+        recipients.unshift({
           id: 'r_' + Date.now() + '_' + Math.random().toString(36).slice(2, 7),
           name: trimmed,
           checked: true
         });
         saveRecipients();
-        renderRecipientList();
         batchNameInput.value = '';
+        lastSearchQuery = '';
+        renderRecipientList();
         batchNameInput.focus();
       }
 
       function openBatchModal() {
         loadRecipients();
+        batchNameInput.value = '';
+        lastSearchQuery = '';
+        highlightedRecipientId = null;
         updateRecipientStatusBanner();
         renderRecipientList();
         if (!batchZipFileName.value.trim()) {
@@ -6024,19 +6117,33 @@
         batchModal.classList.add('hidden');
       }
 
-      async function saveBlobWithPicker(blob, suggestedFileName, mimeType, extLabel, extWithDot) {
+      async function saveBlobWithPicker(blob, suggestedFileName, mimeType, extLabel, extWithDot, options = {}) {
         if (typeof window.showSaveFilePicker === 'function') {
+          const baseOpts = {
+            id: options.pickerId || 'wordoverlay-batch-zip',
+            suggestedName: suggestedFileName,
+            types: [{
+              description: extLabel,
+              accept: { [mimeType]: [extWithDot] }
+            }]
+          };
           try {
-            const handle = await window.showSaveFilePicker({
-              suggestedName: suggestedFileName,
-              types: [{
-                description: extLabel,
-                accept: { [mimeType]: [extWithDot] }
-              }]
-            });
+            let handle;
+            try {
+              handle = await window.showSaveFilePicker(
+                options.startIn ? { ...baseOpts, startIn: options.startIn } : baseOpts
+              );
+            } catch (firstErr) {
+              if (firstErr && firstErr.name === 'AbortError') throw firstErr;
+              if (!options.startIn) throw firstErr;
+              handle = await window.showSaveFilePicker(baseOpts);
+            }
             const writable = await handle.createWritable();
             await writable.write(blob);
             await writable.close();
+            if (typeof options.onHandle === 'function') {
+              await options.onHandle(handle);
+            }
             return 'saved';
           } catch (err) {
             if (err && err.name === 'AbortError') {
@@ -6067,13 +6174,39 @@
         }
       });
 
+      function syncBatchSearchList() {
+        const currentQuery = (batchNameInput.value || '').trim().slice(0, MAX_NAME_LEN);
+        if (currentQuery === lastSearchQuery && !highlightedRecipientId) return;
+        lastSearchQuery = currentQuery;
+        highlightedRecipientId = null;
+        renderRecipientList();
+        batchRecipientList.scrollTop = 0;
+      }
+
       btnBatchAddName.addEventListener('click', addRecipientName);
+      batchNameInput.addEventListener('input', syncBatchSearchList);
+      batchNameInput.addEventListener('change', syncBatchSearchList);
+      batchNameInput.addEventListener('compositionend', syncBatchSearchList);
+      batchNameInput.addEventListener('keyup', syncBatchSearchList);
       batchNameInput.addEventListener('keydown', (e) => {
         if (e.key === 'Enter') {
           e.preventDefault();
           addRecipientName();
         }
       });
+
+      function sortRecipients(direction) {
+        if (recipients.length === 0) return;
+        const factor = direction === 'desc' ? -1 : 1;
+        recipients.sort((a, b) =>
+          factor * a.name.localeCompare(b.name, 'ko', { numeric: true, sensitivity: 'base' })
+        );
+        saveRecipients();
+        renderRecipientList();
+      }
+
+      btnBatchSortAsc.addEventListener('click', () => sortRecipients('asc'));
+      btnBatchSortDesc.addEventListener('click', () => sortRecipients('desc'));
 
       btnBatchSelectAll.addEventListener('click', () => {
         recipients.forEach(r => { r.checked = true; });
@@ -6100,7 +6233,12 @@
         });
         const csvContent = '\uFEFF' + lines.join('\r\n');
         const blob = new Blob([csvContent], { type: 'text/csv;charset=utf-8;' });
-        const status = await saveBlobWithPicker(blob, `명단_${getTodayStr()}.csv`, 'text/csv', 'CSV 파일 (구글 시트/엑셀)', '.csv');
+        const lastCsvHandle = await loadLastCsvHandle();
+        const status = await saveBlobWithPicker(blob, `명단_${getTodayStr()}.csv`, 'text/csv', 'CSV 파일 (구글 시트/엑셀)', '.csv', {
+          pickerId: 'wordoverlay-batch-csv',
+          startIn: lastCsvHandle,
+          onHandle: saveLastCsvHandle
+        });
         if (status === 'saved') {
           showToast('💾 명단 CSV 파일이 저장되었습니다.');
         }
@@ -6133,9 +6271,7 @@
         return cols;
       }
 
-      // CSV / TXT 불러오기
-      inputBatchCsv.addEventListener('change', (e) => {
-        const file = e.target.files[0];
+      function importCsvFile(file) {
         if (!file) return;
         const reader = new FileReader();
         reader.onload = (ev) => {
@@ -6165,19 +6301,253 @@
           showToast(`📂 명단 ${imported.length}명을 불러왔습니다.`);
         };
         reader.readAsText(file, 'utf-8');
+      }
+
+      // CSV / TXT 불러오기
+      if (btnOpenBatchCsv) {
+        btnOpenBatchCsv.addEventListener('click', async () => {
+          if (typeof window.showOpenFilePicker === 'function') {
+            const lastCsvHandle = await loadLastCsvHandle();
+            const baseOpts = {
+              id: 'wordoverlay-batch-csv',
+              multiple: false,
+              types: [{
+                description: 'CSV / 텍스트 파일',
+                accept: {
+                  'text/csv': ['.csv'],
+                  'text/plain': ['.txt']
+                }
+              }]
+            };
+            try {
+              let handles;
+              try {
+                handles = await window.showOpenFilePicker(
+                  lastCsvHandle ? { ...baseOpts, startIn: lastCsvHandle } : baseOpts
+                );
+              } catch (firstErr) {
+                if (firstErr && firstErr.name === 'AbortError') throw firstErr;
+                if (!lastCsvHandle) throw firstErr;
+                handles = await window.showOpenFilePicker(baseOpts);
+              }
+              const fileHandle = handles && handles[0];
+              if (fileHandle) {
+                await saveLastCsvHandle(fileHandle);
+                const file = await fileHandle.getFile();
+                importCsvFile(file);
+              }
+              return;
+            } catch (err) {
+              if (err && err.name === 'AbortError') return;
+              console.warn('showOpenFilePicker 실패, 기본 파일 선택으로 전환:', err);
+            }
+          }
+          inputBatchCsv.click();
+        });
+      }
+
+      inputBatchCsv.addEventListener('change', (e) => {
+        const file = e.target.files[0];
+        if (file) {
+          importCsvFile(file);
+        }
         e.target.value = '';
       });
 
-      // 일괄 이미지 카드 생성 및 ZIP 저장
+      const DIR_DB_NAME = 'wordoverlay_fs_handles';
+      const DIR_STORE_NAME = 'handles';
+      const DIR_HANDLE_KEY = 'batch_individual_dir';
+      const CSV_HANDLE_KEY = 'batch_csv_last_handle';
+      let cachedDirHandle = null;
+      let cachedCsvHandle = null;
+
+      function openDirHandleDb() {
+        return new Promise((resolve, reject) => {
+          if (typeof indexedDB === 'undefined') {
+            reject(new Error('IndexedDB not supported'));
+            return;
+          }
+          const req = indexedDB.open(DIR_DB_NAME, 1);
+          req.onupgradeneeded = () => {
+            const db = req.result;
+            if (!db.objectStoreNames.contains(DIR_STORE_NAME)) {
+              db.createObjectStore(DIR_STORE_NAME);
+            }
+          };
+          req.onsuccess = () => resolve(req.result);
+          req.onerror = () => reject(req.error);
+        });
+      }
+
+      async function saveHandleToDb(key, handle) {
+        try {
+          const db = await openDirHandleDb();
+          await new Promise((resolve, reject) => {
+            const tx = db.transaction(DIR_STORE_NAME, 'readwrite');
+            tx.objectStore(DIR_STORE_NAME).put(handle, key);
+            tx.oncomplete = () => resolve();
+            tx.onerror = () => reject(tx.error);
+          });
+          db.close();
+        } catch (err) {
+          console.warn('핸들 저장 실패:', err);
+        }
+      }
+
+      async function loadHandleFromDb(key) {
+        try {
+          const db = await openDirHandleDb();
+          const handle = await new Promise((resolve, reject) => {
+            const tx = db.transaction(DIR_STORE_NAME, 'readonly');
+            const req = tx.objectStore(DIR_STORE_NAME).get(key);
+            req.onsuccess = () => resolve(req.result || null);
+            req.onerror = () => reject(req.error);
+          });
+          db.close();
+          return handle;
+        } catch (err) {
+          console.warn('저장된 핸들 불러오기 실패:', err);
+          return null;
+        }
+      }
+
+      async function saveLastCsvHandle(handle) {
+        cachedCsvHandle = handle;
+        await saveHandleToDb(CSV_HANDLE_KEY, handle);
+      }
+
+      async function loadLastCsvHandle() {
+        if (cachedCsvHandle) return cachedCsvHandle;
+        const handle = await loadHandleFromDb(CSV_HANDLE_KEY);
+        if (handle) cachedCsvHandle = handle;
+        return handle;
+      }
+
+      async function saveLastDirHandle(handle) {
+        cachedDirHandle = handle;
+        updateSavedDirUI(handle);
+        await saveHandleToDb(DIR_HANDLE_KEY, handle);
+      }
+
+      async function loadLastDirHandle() {
+        if (cachedDirHandle) return cachedDirHandle;
+        const handle = await loadHandleFromDb(DIR_HANDLE_KEY);
+        if (handle) cachedDirHandle = handle;
+        return handle;
+      }
+
+      function updateSavedDirUI(handle) {
+        if (!batchSavedDirRow || !batchSavedDirName) return;
+        if (typeof window.showDirectoryPicker !== 'function') {
+          batchSavedDirRow.classList.add('hidden');
+          return;
+        }
+        batchSavedDirRow.classList.remove('hidden');
+        if (handle && handle.name) {
+          batchSavedDirName.innerText = `📁 최근 저장 폴더: ${handle.name}`;
+        } else {
+          batchSavedDirName.innerText = '📁 지정된 폴더: 없음 (저장 시 선택)';
+        }
+      }
+
+      if (typeof window.showDirectoryPicker === 'function') {
+        loadLastDirHandle().then(handle => updateSavedDirUI(handle));
+      }
+
+      if (btnChangeBatchDir) {
+        btnChangeBatchDir.addEventListener('click', async () => {
+          if (typeof window.showDirectoryPicker !== 'function') return;
+          try {
+            const prevHandle = await loadLastDirHandle();
+            const opts = { id: 'wordoverlay-batch-dir', mode: 'readwrite' };
+            if (prevHandle) opts.startIn = prevHandle;
+            const newHandle = await window.showDirectoryPicker(opts);
+            await saveLastDirHandle(newHandle);
+            showToast(`📁 저장 폴더가 "${newHandle.name}"(으)로 설정되었습니다.`);
+          } catch (err) {
+            if (!err || err.name !== 'AbortError') {
+              console.warn('폴더 변경 오류:', err);
+            }
+          }
+        });
+      }
+
+      async function verifyDirPermission(handle) {
+        if (!handle) return false;
+        const opts = { mode: 'readwrite' };
+        if (typeof handle.queryPermission === 'function') {
+          if ((await handle.queryPermission(opts)) === 'granted') return true;
+        }
+        if (typeof handle.requestPermission === 'function') {
+          if ((await handle.requestPermission(opts)) === 'granted') return true;
+        }
+        return false;
+      }
+
+      async function saveIndividualFiles(files) {
+        if (typeof window.showDirectoryPicker === 'function') {
+          try {
+            let dirHandle = await loadLastDirHandle();
+            let hasPermission = false;
+            if (dirHandle) {
+              try {
+                hasPermission = await verifyDirPermission(dirHandle);
+              } catch (permErr) {
+                console.warn('이전 폴더 권한 확인 실패, 다시 선택:', permErr);
+                hasPermission = false;
+              }
+            }
+            if (!dirHandle || !hasPermission) {
+              const opts = { id: 'wordoverlay-batch-dir', mode: 'readwrite' };
+              if (dirHandle) opts.startIn = dirHandle;
+              dirHandle = await window.showDirectoryPicker(opts);
+              await saveLastDirHandle(dirHandle);
+            }
+            for (const item of files) {
+              const fileHandle = await dirHandle.getFileHandle(item.entryName, { create: true });
+              const writable = await fileHandle.createWritable();
+              await writable.write(item.blob);
+              await writable.close();
+            }
+            return 'saved';
+          } catch (err) {
+            if (err && err.name === 'AbortError') {
+              return 'cancelled';
+            }
+            console.warn('showDirectoryPicker 실패, 개별 다운로드로 전환:', err);
+          }
+        }
+        for (let i = 0; i < files.length; i++) {
+          const item = files[i];
+          const url = URL.createObjectURL(item.blob);
+          const a = document.createElement('a');
+          a.href = url;
+          a.download = item.entryName;
+          a.click();
+          setTimeout(() => URL.revokeObjectURL(url), 1500);
+          if (i < files.length - 1) {
+            await new Promise(resolve => setTimeout(resolve, 180));
+          }
+        }
+        return 'saved';
+      }
+
+      // 일괄 이미지 카드 생성 및 ZIP / 개별 파일 저장
       btnRunBatchExport.addEventListener('click', async () => {
         if (isGenerating) return;
+        const saveZip = Boolean(batchSaveZip && batchSaveZip.checked);
+        const saveIndividual = Boolean(batchSaveIndividual && batchSaveIndividual.checked);
+        if (!saveZip && !saveIndividual) {
+          alert('저장할 형식을 1개 이상 체크해 주세요.\n(ZIP 파일 저장 또는 개별적 파일 저장)');
+          return;
+        }
         if (!bgFabricImg && textLayers.length === 0) {
           alert('먼저 배경 사진이나 카드를 구성해 주세요.');
           return;
         }
         const recipientLayer = getRecipientLayer();
         if (!recipientLayer) {
-          alert('캔버스에 [받는 사람] 자리가 없습니다.\n먼저 [받는 사람] 버튼을 눌러 자리를 추가해 주세요.');
+          alert('캔버스에 [받는 사람] 자리가 없습니다.\n상단의 [💌 자리 추가] 버튼을 눌러 자리를 추가해 주세요.');
           return;
         }
         const targets = recipients.filter(r => r.checked);
@@ -6185,7 +6555,7 @@
           alert('카드를 생성할 사람을 1명 이상 체크해 주세요.');
           return;
         }
-        if (typeof JSZip === 'undefined') {
+        if (saveZip && typeof JSZip === 'undefined') {
           alert('ZIP 압축 라이브러리(jszip.min.js)를 불러오지 못했습니다.');
           return;
         }
@@ -6224,7 +6594,8 @@
           canvas.setZoom(1);
           canvas.setDimensions({ width: canvasWidth, height: canvasHeight });
 
-          const zip = new JSZip();
+          const zip = saveZip ? new JSZip() : null;
+          const generatedFiles = [];
           const usedNames = {};
 
           for (let i = 0; i < targets.length; i++) {
@@ -6298,16 +6669,39 @@
               ? `${baseFileName}_${usedNames[baseFileName]}.png`
               : `${baseFileName}.png`;
 
-            zip.file(entryName, pngBlob);
+            if (zip) {
+              zip.file(entryName, pngBlob);
+            }
+            if (saveIndividual) {
+              generatedFiles.push({ entryName, blob: pngBlob });
+            }
             await new Promise(resolve => setTimeout(resolve, 0));
           }
 
-          batchProgressText.innerText = 'ZIP 파일 압축 중...';
-          const zipBlob = await zip.generateAsync({ type: 'blob' });
+          let zipSaved = false;
+          let individualSaved = false;
 
-          const saveStatus = await saveBlobWithPicker(zipBlob, zipFileName, 'application/zip', 'ZIP 압축 파일', '.zip');
-          if (saveStatus === 'saved') {
+          if (saveZip && zip) {
+            batchProgressText.innerText = 'ZIP 파일 압축 중...';
+            const zipBlob = await zip.generateAsync({ type: 'blob' });
+            const zipStatus = await saveBlobWithPicker(zipBlob, zipFileName, 'application/zip', 'ZIP 압축 파일', '.zip');
+            zipSaved = zipStatus === 'saved';
+          }
+
+          if (saveIndividual && generatedFiles.length > 0) {
+            batchProgressText.innerText = '개별 PNG 파일 저장 중...';
+            const indStatus = await saveIndividualFiles(generatedFiles);
+            individualSaved = indStatus === 'saved';
+          }
+
+          if (zipSaved && individualSaved) {
+            showToast(`✅ ${targets.length}명의 카드가 ZIP("${zipFileName}")과 개별 파일로 모두 저장되었습니다!`);
+            batchModal.classList.add('hidden');
+          } else if (zipSaved) {
             showToast(`✅ ${targets.length}명의 이미지 카드가 "${zipFileName}"에 저장되었습니다!`);
+            batchModal.classList.add('hidden');
+          } else if (individualSaved) {
+            showToast(`✅ ${targets.length}명의 이미지 카드가 개별 PNG 파일로 저장되었습니다!`);
             batchModal.classList.add('hidden');
           } else {
             showToast('저장이 취소되었습니다.');
